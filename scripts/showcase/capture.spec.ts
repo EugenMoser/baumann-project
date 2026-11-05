@@ -55,17 +55,35 @@ const suggestButton = (page: Page) =>
 const box = (page: Page, label: string) =>
   page.getByRole("group", { name: `KI-Vorschlag: ${label}`, exact: true });
 
+// Worst case of one settle(): 10 s network idle plus 10 s images.
+const SETTLE_SECONDS = 20;
+
 async function settle(page: Page): Promise<void> {
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {
+    // A page that keeps polling never idles; the picture is checked by eye.
+  });
   await page.evaluate(() => document.fonts.ready);
-  // Images may be slow on the preview; a broken one never completes, so the
-  // wait is bounded and the picture is checked by eye afterwards.
+  // Only images inside the viewport count: the screenshots are viewport-only,
+  // so lazy images further down must not stall the wait. A broken image never
+  // completes, so the wait is bounded as well.
   await page
     .waitForFunction(
-      () => Array.from(document.images).every((i) => i.complete),
-      {
-        timeout: 10_000,
-      }
+      () =>
+        Array.from(document.images)
+          .filter((image) => {
+            const rect = image.getBoundingClientRect();
+            return (
+              rect.width > 0 &&
+              rect.height > 0 &&
+              rect.bottom > 0 &&
+              rect.top < window.innerHeight &&
+              rect.right > 0 &&
+              rect.left < window.innerWidth
+            );
+          })
+          .every((image) => image.complete),
+      undefined,
+      { timeout: 10_000 }
     )
     .catch(() => undefined);
 }
@@ -74,10 +92,17 @@ test.describe.serial("showcase capture", () => {
   let guard: WriteGuard;
   let tmp: string;
   let gifReady = false;
+  let productName = "";
 
   test.beforeAll(() => {
     guard = createRunGuard(env);
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), "showcase-capture-"));
+  });
+
+  // Real-data screenshots and the video must not linger in the temp
+  // directory, whether the run succeeded or not.
+  test.afterAll(() => {
+    if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
   });
 
   async function newContext(
@@ -89,12 +114,28 @@ test.describe.serial("showcase capture", () => {
     return context;
   }
 
+  // The editor must belong to the product of the public page: a wrong admin
+  // id would otherwise show another product or a 404 page.
+  async function expectEditorOf(page: Page): Promise<void> {
+    try {
+      await page
+        .getByRole("heading", { level: 1, name: productName, exact: true })
+        .waitFor({ timeout: 10_000 });
+    } catch {
+      throw new Error(
+        "the admin id of the showcase product does not match its public page; check SHOWCASE_PRODUCT in scripts/showcase/product.ts"
+      );
+    }
+  }
+
   async function shot(page: Page, file: string): Promise<void> {
     await settle(page);
     await page.screenshot({ path: path.join(tmp, file) });
   }
 
   test("public pages", async ({ browser }) => {
+    // Four pages: navigation (30 s) and one settle each, plus slack.
+    test.setTimeout(4 * (30 + SETTLE_SECONDS) * 1000 + 30_000);
     const desktop = await newContext(browser, { viewport: DESKTOP });
     const page = await desktop.newPage();
 
@@ -111,6 +152,13 @@ test.describe.serial("showcase capture", () => {
         `showcase product ${product.category}/${product.slug} answered HTTP ${response ? response.status() : "none"}; check SHOWCASE_PRODUCT in scripts/showcase/product.ts`
       );
     }
+    productName =
+      (
+        await page.getByRole("heading", { level: 1 }).first().textContent()
+      )?.trim() ?? "";
+    if (productName === "") {
+      throw new Error("the public product page has no heading");
+    }
     await shot(page, "product.png");
     await desktop.close();
 
@@ -126,6 +174,8 @@ test.describe.serial("showcase capture", () => {
   let storageState: Awaited<ReturnType<BrowserContext["storageState"]>>;
 
   test("admin pages", async ({ browser }) => {
+    // Login (15 s plus navigation), three pages with one settle each, slack.
+    test.setTimeout(60_000 + 3 * (30 + SETTLE_SECONDS) * 1000 + 30_000);
     const context = await newContext(browser, { viewport: DESKTOP });
     const page = await context.newPage();
     await login(page, env);
@@ -133,7 +183,7 @@ test.describe.serial("showcase capture", () => {
     await shot(page, "admin-products.png");
 
     await page.goto(`/admin/produkte/${product.adminId}`);
-    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    await expectEditorOf(page);
     await shot(page, "admin-editor.png");
 
     await page
@@ -158,6 +208,7 @@ test.describe.serial("showcase capture", () => {
     const seconds = () => (Date.now() - start) / 1000;
 
     await page.goto(`/admin/produkte/${product.adminId}`);
+    await expectEditorOf(page);
     const button = suggestButton(page);
     await button.scrollIntoViewIfNeeded();
     await page.waitForTimeout(1500);

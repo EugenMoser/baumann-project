@@ -215,7 +215,7 @@ it (it is stored as a GitHub secret).
   Authentication → HTTP Basic Authentication** with a user name and password,
   label management stays "Managed by Coolify". Redeploy afterwards. The
   container health check runs inside the container and is not affected; the
-  CI smoke check sends the credentials from `PREVIEW_BASIC_AUTH` (section 3, step 4).
+  CI smoke check sends the credentials from `PREVIEW_BASIC_AUTH` (section 7).
   To make the preview public, switch the authentication off, redeploy and
   delete the secret.
 
