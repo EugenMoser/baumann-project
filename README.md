@@ -13,10 +13,9 @@ test-first workflow.
 
 ## Status
 
-MVP: 6 of 8 features done. The public catalog, content pages, inquiry form and
-the admin area are built and deployed. Next up are the AI text assistant
-(feature 7) and the showcase with screenshots (feature 8). The preview is not
-public yet; a link follows here.
+MVP complete: all roadmap features are done. The public catalog, content
+pages, inquiry form, admin area and AI text assistant are built and deployed.
+The preview is not public yet; a link follows here.
 
 Features, estimates and decisions: [docs/roadmap.md](docs/roadmap.md)
 
@@ -30,8 +29,16 @@ Features, estimates and decisions: [docs/roadmap.md](docs/roadmap.md)
 - Admin: e-mail/password login, CRUD for products, articles, categories,
   colours, materials and accessories, image upload with alt text; changes are
   live without a redeploy
+- Product page gallery with a slider, article and colour selection with the
+  resulting order number
+- Editor usability: slug generated from the name, optional SEO section,
+  drag-and-drop ordering with a keyboard alternative
+- AI text assistant: suggestions for the description and the SEO texts; a
+  human accepts or discards every suggestion, and AI-generated text stays
+  labelled
 - Importer for the legacy catalog with a report of unparsed values, and a
   removal script for all customer data
+- Handover snapshot of database and Storage, with a restore test
 - Demo notice on every page; `noindex` via meta tag, `X-Robots-Tag` and
   `robots.txt`
 
@@ -43,7 +50,7 @@ Features, estimates and decisions: [docs/roadmap.md](docs/roadmap.md)
 - Zod for env, forms and external data
 - Vitest + Testing Library, Playwright + axe, pgTAP
 - GitHub Actions, Docker, Coolify on a VPS
-- Vercel AI SDK + OpenRouter (feature 7)
+- Vercel AI SDK + OpenRouter
 
 ## Architecture
 
@@ -55,6 +62,11 @@ Features, estimates and decisions: [docs/roadmap.md](docs/roadmap.md)
 - Public pages use ISR; every admin write revalidates them on demand.
 - The admin is protected three times: `proxy.ts`, a server-side role check and
   RLS.
+- The AI assistant runs server-side only; keys never reach the browser. An
+  hourly limit per admin and a monthly cap bound the cost. Requests try free
+  OpenRouter models first and fall back to a paid model. The human accepts
+  every suggestion, and the AI origin stays labelled
+  ([ADR 0004](docs/decisions/0004-ai-provider.md)).
 - CI runs lint, typecheck, unit tests, build, pgTAP and E2E on every pull
   request. A push to `main` applies migrations through an SSH tunnel, triggers
   the deploy and runs a smoke check
@@ -71,8 +83,8 @@ code and security review → pull request, merged by a human. Specs and plans ar
 public in [docs/specs/](docs/specs/) and [docs/plans/](docs/plans/); roles and
 guardrails are described in [docs/ai-workflow.md](docs/ai-workflow.md).
 
-The test suite has 97 Vitest files (unit, component, integration), 12
-Playwright specs and 12 pgTAP suites. Pre-commit hooks run gitleaks, ESLint,
+As of 2026-11-05, the test suite has 135 Vitest files (unit, component,
+integration), 15 Playwright specs and 13 pgTAP suites. Pre-commit hooks run gitleaks, ESLint,
 Prettier, typecheck and tests.
 
 ## Customer data
@@ -99,6 +111,9 @@ pnpm dev
 `API_URL` and `ANON_KEY` in `pnpm exec supabase status -o json`. The anon key
 is the legacy JWT format that production and CI use; the `sb_publishable_` key
 works too but skips the JWT check.
+
+The AI assistant stays off without the AI variables; see section 14 of
+[docs/deploy.md](docs/deploy.md).
 
 Checks: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm db:test`, `pnpm e2e`.
 All commands are listed in [CLAUDE.md](CLAUDE.md).
