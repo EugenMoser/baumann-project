@@ -45,6 +45,23 @@ describe("README (SC-1)", () => {
   });
 });
 
+describe("ai-workflow (SC-4)", () => {
+  it("has the D7 sections in order", () => {
+    expect(headings(read("docs/ai-workflow.md"), 2)).toEqual([
+      "Overview",
+      "Roles",
+      "Gates",
+      "One feature, step by step",
+      "Models and effort",
+      "Agents and tools",
+      "State between sessions",
+      "Guardrails",
+      "Example: feature 7",
+      "Artifacts",
+    ]);
+  });
+});
+
 describe("relative links resolve (SC-1)", () => {
   it.each(["README.md", "docs/ai-workflow.md"])("%s", (file) => {
     const dir = path.dirname(path.join(root, file));
