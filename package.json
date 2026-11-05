@@ -11,6 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
+    "showcase:capture": "playwright test -c playwright.showcase.config.ts --project capture",
+    "showcase:explore": "playwright test -c playwright.showcase.config.ts --project explore",
     "db:start": "supabase start -x studio,realtime,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
