@@ -359,6 +359,11 @@ developer machine and is not added to the project.
   This lets the capture be tried against the local production build with the
   fake model before it spends an AI request on the preview; credentials for
   a loopback host never leave the machine.
+- D2 and D8 (decided by the developer on 2026-11-10, after the privacy policy
+  page of feature 5b was merged): the demo link still does not go into the
+  README. It goes into the website field of the repository's About section,
+  set by the developer with the D8 command once basic auth is off. The README
+  status points there.
 - The roadmap row says "screenshots/video of the admin". This spec also
   captures public pages, because without a demo link the README is the only
   place a visitor sees them, and uses a GIF instead of a video, because

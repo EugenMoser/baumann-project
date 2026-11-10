@@ -15,7 +15,8 @@ test-first workflow.
 
 MVP complete: all roadmap features are done. The public catalog, content
 pages, inquiry form, admin area and AI text assistant are built and deployed.
-The preview is not public yet; a link follows here.
+The preview is not public yet; once it is, the link appears in the About
+section of this repository.
 
 Features, estimates and decisions: [docs/roadmap.md](docs/roadmap.md)
 
@@ -26,6 +27,8 @@ Features, estimates and decisions: [docs/roadmap.md](docs/roadmap.md)
   name and article number
 - Quality page with certificates; inquiry form prefilled with the order number,
   which validates and then discards the request (preview only)
+- Privacy policy page in German, linked from the footer and the inquiry form;
+  its facts are pinned by tests
 - Admin: e-mail/password login, CRUD for products, articles, categories,
   colours, materials and accessories, image upload with alt text; changes are
   live without a redeploy
@@ -83,9 +86,9 @@ code and security review → pull request, merged by a human. Specs and plans ar
 public in [docs/specs/](docs/specs/) and [docs/plans/](docs/plans/); roles and
 guardrails are described in [docs/ai-workflow.md](docs/ai-workflow.md).
 
-As of 2026-11-05, the test suite has 138 Vitest files (unit, component,
-integration), 15 Playwright specs and 13 pgTAP suites. Pre-commit hooks run gitleaks, ESLint,
-Prettier, typecheck and tests.
+As of 2026-11-10, the test suite has 140 Vitest files (unit, component,
+integration), 16 Playwright specs and 13 pgTAP suites. Pre-commit hooks run
+gitleaks, ESLint, Prettier, typecheck and tests.
 
 ## Customer data
 
