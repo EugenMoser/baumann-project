@@ -16,7 +16,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical } from "lucide-react";
+import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { moveAnnouncement, moveItem } from "@/lib/admin/sortable";
@@ -98,10 +98,11 @@ function SortableRow(props: {
           className="min-h-6 min-w-6"
           data-move="up"
           aria-label={`${noun} ${n} nach oben`}
+          title={`${noun} ${n} nach oben`}
           disabled={index === 0}
           onClick={() => onMove(index, "up")}
         >
-          ↑
+          <ArrowUp aria-hidden />
         </Button>
         <Button
           type="button"
@@ -110,10 +111,11 @@ function SortableRow(props: {
           className="min-h-6 min-w-6"
           data-move="down"
           aria-label={`${noun} ${n} nach unten`}
+          title={`${noun} ${n} nach unten`}
           disabled={index === total - 1}
           onClick={() => onMove(index, "down")}
         >
-          ↓
+          <ArrowDown aria-hidden />
         </Button>
       </div>
     </li>

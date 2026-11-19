@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { FormState } from "@/lib/admin/form";
+import { expectIconButton } from "@/tests/fixtures/icon-button";
 import { DeleteRecordButton } from "./delete-record-button";
 
 const props = {
@@ -66,5 +67,46 @@ describe("DeleteRecordButton", () => {
     fireEvent.click(screen.getByRole("button", { name: "Endgültig löschen" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(action).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("DeleteRecordButton trigger", () => {
+  const record = {
+    ...props,
+    title: "Farbe löschen?",
+    description: "„weiß“ wird endgültig gelöscht.",
+    buttonLabel: "Farbe „weiß“ löschen",
+  };
+
+  it("renders as an icon-only button with the record in its name when iconOnly", () => {
+    render(
+      <DeleteRecordButton action={async () => idle} {...record} iconOnly />
+    );
+    expectIconButton(
+      screen.getByRole("button", { name: "Farbe „weiß“ löschen" }),
+      "Farbe „weiß“ löschen"
+    );
+  });
+
+  it("still opens the confirmation dialog from the icon button", () => {
+    render(
+      <DeleteRecordButton action={async () => idle} {...record} iconOnly />
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Farbe „weiß“ löschen" })
+    );
+    expect(screen.getByRole("alertdialog")).toHaveTextContent(
+      "„weiß“ wird endgültig gelöscht."
+    );
+    expect(
+      screen.getByRole("button", { name: "Endgültig löschen" })
+    ).toHaveTextContent("Endgültig löschen");
+  });
+
+  it("keeps the visible text without iconOnly", () => {
+    render(<DeleteRecordButton action={async () => idle} {...props} />);
+    const trigger = screen.getByRole("button", { name: "Kategorie löschen" });
+    expect(trigger).toHaveTextContent("Kategorie löschen");
+    expect(trigger.querySelector("svg")).toBeNull();
   });
 });

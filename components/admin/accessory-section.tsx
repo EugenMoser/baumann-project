@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowDown, ArrowUp, X } from "lucide-react";
 import { useActionState, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -91,31 +92,34 @@ export function AccessorySection(props: {
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
+                  size="icon-sm"
                   aria-label={`${label} nach oben`}
+                  title={`${label} nach oben`}
                   disabled={i === 0}
                   onClick={() => move(i, i - 1)}
                 >
-                  ↑
+                  <ArrowUp aria-hidden />
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
+                  size="icon-sm"
                   aria-label={`${label} nach unten`}
+                  title={`${label} nach unten`}
                   disabled={i === rows.length - 1}
                   onClick={() => move(i, i + 1)}
                 >
-                  ↓
+                  <ArrowDown aria-hidden />
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
+                  size="icon-sm"
                   aria-label={`${label} entfernen`}
+                  title={`${label} entfernen`}
                   onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}
                 >
-                  Entfernen
+                  <X aria-hidden />
                 </Button>
               </div>
             </fieldset>

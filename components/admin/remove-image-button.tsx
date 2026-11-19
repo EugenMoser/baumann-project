@@ -1,6 +1,7 @@
 // components/admin/remove-image-button.tsx
 "use client";
 
+import { Trash2 } from "lucide-react";
 import { useActionState } from "react";
 import { toast } from "sonner";
 import {
@@ -39,10 +40,12 @@ export function RemoveImageButton(props: {
         <Button
           type="button"
           variant="outline"
-          size="sm"
+          size="icon-sm"
+          className="text-destructive hover:text-destructive"
           aria-label={`${props.label} entfernen`}
+          title={`${props.label} entfernen`}
         >
-          Entfernen
+          <Trash2 aria-hidden />
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>

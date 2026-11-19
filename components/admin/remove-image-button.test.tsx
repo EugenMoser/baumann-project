@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 import type { FormState } from "@/lib/admin/form";
+import { expectIconButton } from "@/tests/fixtures/icon-button";
 import { RemoveImageButton } from "./remove-image-button";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
@@ -61,5 +62,22 @@ describe("RemoveImageButton", () => {
     open(action);
     fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
     expect(action).not.toHaveBeenCalled();
+  });
+});
+
+describe("RemoveImageButton trigger", () => {
+  it("renders as an icon-only button with name and tooltip", () => {
+    render(
+      <RemoveImageButton
+        action={result({ status: "saved" })}
+        productId={3}
+        mediaId={7}
+        label="Bild 1"
+      />
+    );
+    expectIconButton(
+      screen.getByRole("button", { name: "Bild 1 entfernen" }),
+      "Bild 1 entfernen"
+    );
   });
 });

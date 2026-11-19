@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ColorDialog } from "@/components/admin/color-dialog";
 import { DeleteRecordButton } from "@/components/admin/delete-record-button";
+import { actionsCellClass } from "@/components/admin/field";
 import {
   Table,
   TableBody,
@@ -42,7 +43,9 @@ export default async function AdminColorsPage() {
             <TableHead>Code</TableHead>
             <TableHead>Familie</TableHead>
             <TableHead>Produkte</TableHead>
-            <TableHead>Aktionen</TableHead>
+            <TableHead className={actionsCellClass}>
+              <span className="sr-only">Aktionen</span>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -62,8 +65,8 @@ export default async function AdminColorsPage() {
               <TableCell>{c.hexCode}</TableCell>
               <TableCell>{c.family}</TableCell>
               <TableCell>{c.productCount}</TableCell>
-              <TableCell>
-                <div className="flex gap-2">
+              <TableCell className={actionsCellClass}>
+                <div className="flex gap-1">
                   <ColorDialog
                     action={saveColorAction}
                     color={c}
@@ -74,7 +77,8 @@ export default async function AdminColorsPage() {
                     id={c.id}
                     title="Farbe löschen?"
                     description={`„${c.name}“ wird endgültig gelöscht.`}
-                    buttonLabel="Löschen"
+                    buttonLabel={`Farbe „${c.name}“ löschen`}
+                    iconOnly
                   />
                 </div>
               </TableCell>

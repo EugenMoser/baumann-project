@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { AccessoryValues } from "@/lib/admin/accessory-schema";
 import type { FormState } from "@/lib/admin/form";
+import { expectIconButton } from "@/tests/fixtures/icon-button";
 import { AccessorySection } from "./accessory-section";
 
 const noopAction = async <S,>(prev: S) => prev;
@@ -130,5 +131,47 @@ describe("AccessorySection submission", () => {
     expect(
       screen.getByRole("button", { name: "Zubehör 2 nach unten" })
     ).toBeDisabled();
+  });
+});
+
+describe("AccessorySection icon buttons", () => {
+  const items = [
+    { articleNumber: "A", articleName: null, productName: "P" },
+    { articleNumber: "B", articleName: null, productName: "P" },
+  ];
+  const renderSection = () =>
+    render(
+      <AccessorySection productId={3} items={items} action={noopAction} />
+    );
+
+  it("renders move up as an icon-only button with name and tooltip", () => {
+    renderSection();
+    expectIconButton(
+      screen.getByRole("button", { name: "Zubehör 2 nach oben" }),
+      "Zubehör 2 nach oben"
+    );
+  });
+
+  it("renders move down as an icon-only button with name and tooltip", () => {
+    renderSection();
+    expectIconButton(
+      screen.getByRole("button", { name: "Zubehör 1 nach unten" }),
+      "Zubehör 1 nach unten"
+    );
+  });
+
+  it("renders remove as an icon-only button with name and tooltip", () => {
+    renderSection();
+    expectIconButton(
+      screen.getByRole("button", { name: "Zubehör 1 entfernen" }),
+      "Zubehör 1 entfernen"
+    );
+  });
+
+  it("keeps the text on the add button", () => {
+    renderSection();
+    expect(
+      screen.getByRole("button", { name: "Zubehör hinzufügen" })
+    ).toHaveTextContent("Zubehör hinzufügen");
   });
 });
