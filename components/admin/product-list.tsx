@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -81,16 +80,6 @@ export function ProductList({ items, filter, categories }: Props) {
             defaultValue={filter.q ?? ""}
           />
         </div>
-        <div className="flex items-center gap-2 pb-2">
-          <input
-            id="filter-alt"
-            type="checkbox"
-            name="alt"
-            value="pruefen"
-            defaultChecked={filter.altReview}
-          />
-          <Label htmlFor="filter-alt">Nur „Alt-Text prüfen“</Label>
-        </div>
         <Button type="submit">Filtern</Button>
       </form>
       {items.length === 0 ? (
@@ -117,11 +106,6 @@ export function ProductList({ items, filter, categories }: Props) {
                   >
                     {item.name}
                   </Link>
-                  {item.altReview ? (
-                    <Badge variant="outline" className="ml-2">
-                      Alt-Text prüfen
-                    </Badge>
-                  ) : null}
                 </TableCell>
                 <TableCell>{item.categoryName}</TableCell>
                 <TableCell>

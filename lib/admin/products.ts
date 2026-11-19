@@ -8,7 +8,6 @@ import {
   STALE_SELECTION,
   type AdminError,
 } from "./errors";
-import { needsAltReview } from "./alt-review";
 import { likePattern, type ProductFilter } from "./filter";
 import type { ProductStatus } from "./labels";
 import { productOrigins, type AcceptedText } from "./origin";
@@ -30,7 +29,6 @@ export type ProductListItem = {
   categorySlug: string;
   articleCount: number;
   updatedAt: string;
-  altReview: boolean;
 };
 
 export type AttributeOption = {
@@ -135,7 +133,7 @@ export async function listProducts(
   let query = client
     .from("product")
     .select(
-      "id, name, slug, status, sort_order, updated_at, category!inner(name, slug, sort_order), article!article_product_id_fkey(count), product_media(media(alt_text))"
+      "id, name, slug, status, sort_order, updated_at, category!inner(name, slug, sort_order), article!article_product_id_fkey(count)"
     );
   if (filter.categoryId !== null)
     query = query.eq("category_id", filter.categoryId);
@@ -158,12 +156,8 @@ export async function listProducts(
     categorySlug: p.category.slug,
     articleCount: countOf(p.article),
     updatedAt: p.updated_at,
-    altReview: needsAltReview(
-      p.name,
-      p.product_media.map((m) => m.media.alt_text)
-    ),
   }));
-  return ok(filter.altReview ? items.filter((i) => i.altReview) : items);
+  return ok(items);
 }
 
 export async function loadEditorOptions(
