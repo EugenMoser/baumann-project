@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { expectPointerCursor } from "../cursor";
 import { STORAGE_STATE } from "./support";
 
 test.use({ storageState: STORAGE_STATE });
@@ -18,6 +19,14 @@ const saveProduct = (page: Page) =>
 // exact: "Farben gespeichert." would match a substring search as well.
 const savedToast = (page: Page) =>
   page.getByText("Gespeichert.", { exact: true });
+
+// Product 1 comes from the seed and has every editor section.
+for (const path of ["/admin/produkte", "/admin/produkte/1"]) {
+  test(`${path}: enabled controls show a pointer cursor`, async ({ page }) => {
+    await page.goto(path);
+    await expectPointerCursor(page);
+  });
+}
 
 test("filter by article number shows its product (SC-5)", async ({ page }) => {
   await page.goto("/admin/produkte");
