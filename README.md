@@ -136,7 +136,7 @@ code and security review → pull request, merged by a human. Specs and plans ar
 public in [docs/specs/](docs/specs/) and [docs/plans/](docs/plans/); roles and
 guardrails are described in [docs/ai-workflow.md](docs/ai-workflow.md).
 
-As of 2026-12-08 the test suite has 142 Vitest files (126 unit and component,
+As of 2026-12-08 the test suite has 143 Vitest files (127 unit and component,
 16 integration), 18 Playwright specs and 13 pgTAP suites. Pre-commit hooks run
 gitleaks, ESLint, Prettier, typecheck and tests.
 
