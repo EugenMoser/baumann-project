@@ -1,5 +1,6 @@
 "use client";
 
+import { Pencil } from "lucide-react";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -51,8 +52,14 @@ export function MaterialDialog(props: Props) {
     >
       <DialogTrigger asChild>
         {material ? (
-          <Button type="button" variant="outline" size="sm" aria-label={title}>
-            Bearbeiten
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-sm"
+            aria-label={title}
+            title={title}
+          >
+            <Pencil aria-hidden />
           </Button>
         ) : (
           <Button type="button">Material anlegen</Button>

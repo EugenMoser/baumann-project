@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { FormState } from "@/lib/admin/form";
 import type { MaterialValues } from "@/lib/admin/master-schema";
 import { toast } from "sonner";
+import { expectIconButton } from "@/tests/fixtures/icon-button";
 import { MaterialDialog } from "./material-dialog";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
@@ -86,5 +87,24 @@ describe("MaterialDialog (SC-11)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Speichern fehlgeschlagen."
     );
+  });
+});
+
+describe("MaterialDialog triggers", () => {
+  it("renders the edit trigger as an icon-only button with name and tooltip", () => {
+    render(
+      <MaterialDialog action={async (prev) => prev} material={material} />
+    );
+    expectIconButton(
+      screen.getByRole("button", { name: "Material „PA-6“ bearbeiten" }),
+      "Material „PA-6“ bearbeiten"
+    );
+  });
+
+  it("keeps the text on the create trigger", () => {
+    render(<MaterialDialog action={async (prev) => prev} material={null} />);
+    expect(
+      screen.getByRole("button", { name: "Material anlegen" })
+    ).toHaveTextContent("Material anlegen");
   });
 });

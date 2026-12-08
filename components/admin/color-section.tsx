@@ -1,5 +1,6 @@
 "use client";
 
+import { X } from "lucide-react";
 import { useActionState, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -152,9 +153,10 @@ export function ColorSection({ action, productId, initial, colors }: Props) {
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
-                  className="col-span-2 justify-self-start sm:col-span-1"
+                  size="icon-sm"
+                  className="col-span-2 mb-1 justify-self-start sm:col-span-1"
                   aria-label={`Farbe ${i + 1} entfernen`}
+                  title={`Farbe ${i + 1} entfernen`}
                   onClick={() => {
                     const rest = rows.filter((_, j) => j !== i);
                     // The default moves to the first remaining row.
@@ -163,7 +165,7 @@ export function ColorSection({ action, productId, initial, colors }: Props) {
                     setRows(rest);
                   }}
                 >
-                  Entfernen
+                  <X aria-hidden />
                 </Button>
               </fieldset>
             );

@@ -49,3 +49,14 @@ export function Field(props: {
     </div>
   );
 }
+
+/**
+ * Pinned, compact actions column of the admin tables: stays visible when the
+ * table scrolls sideways. The opaque background mirrors TableRow's hover (only
+ * on hover-capable devices), expanded and selected states and fades like the
+ * row. With collapsed borders the opaque cell hides the row's bottom border,
+ * so an inset shadow in the border colour redraws it; the last body row has no
+ * border and therefore no shadow.
+ */
+export const actionsCellClass =
+  "sticky right-0 w-px bg-background whitespace-nowrap shadow-[inset_0_-1px_0_var(--color-border)] transition-colors [tbody_tr:last-child_&]:shadow-none [@media(hover:hover)]:[tr:hover_&]:bg-surface [tr:has([aria-expanded=true])_&]:bg-surface [tr[data-state=selected]_&]:bg-surface";

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { ColorValues } from "@/lib/admin/color-schema";
 import type { FormState } from "@/lib/admin/form";
+import { expectIconButton } from "@/tests/fixtures/icon-button";
 import { ColorSection } from "./color-section";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
@@ -199,5 +200,36 @@ describe("ColorSection help (6c SC-5)", () => {
     expect(
       screen.getAllByRole("button", { name: "Was bedeutet Standard?" })
     ).toHaveLength(2);
+  });
+});
+
+describe("ColorSection icon buttons", () => {
+  const initial = [
+    { colorId: 1, suffix: "1", isDefault: true, sortOrder: 0 },
+    { colorId: 2, suffix: "2", isDefault: false, sortOrder: 1 },
+  ];
+  const renderSection = () =>
+    render(
+      <ColorSection
+        action={noop}
+        productId={1}
+        initial={initial}
+        colors={colors}
+      />
+    );
+
+  it("renders remove as an icon-only button with name and tooltip", () => {
+    renderSection();
+    expectIconButton(
+      screen.getByRole("button", { name: "Farbe 1 entfernen" }),
+      "Farbe 1 entfernen"
+    );
+  });
+
+  it("keeps the text on the add button", () => {
+    renderSection();
+    expect(
+      screen.getByRole("button", { name: "Farbe hinzufügen" })
+    ).toHaveTextContent("Farbe hinzufügen");
   });
 });

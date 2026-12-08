@@ -9,12 +9,13 @@ the customer's live website is not part of this repo.
 
 ## Status
 
-Active. MVP: 11 of 12 features done (6a/6b count as one). Next: feature 8 (showcase).
+Active. MVP: 12 of 14 features done (6a/6b count as one). Next: 7a (manual click-through
+of the preview), then feature 8 (showcase).
 Roadmap: `docs/roadmap.md` · Data model: `docs/data-model.md`
 
 ## Tech stack
 
-- Next.js 16.3 (App Router), React 19.2, TypeScript 5 (`strict: true`)
+- Next.js 16.4 (App Router), React 19.2, TypeScript 5 (`strict: true`)
 - Tailwind CSS 4 via `@tailwindcss/postcss`
 - ESLint 9 flat config (`eslint.config.mjs`, `eslint-config-next`)
 - Vitest + Testing Library (unit), Playwright (E2E), Prettier for formatting

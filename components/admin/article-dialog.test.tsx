@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { expectIconButton } from "@/tests/fixtures/icon-button";
 import { ArticleDialog } from "./article-dialog";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
@@ -47,5 +48,50 @@ describe("ArticleDialog (SC-9)", () => {
     expect(screen.getByLabelText("Artikelnummer")).not.toHaveAttribute(
       "readonly"
     );
+  });
+});
+
+describe("ArticleDialog buttons", () => {
+  const renderDialog = (withArticle: boolean) =>
+    render(
+      <ArticleDialog
+        action={noop}
+        productId={1}
+        article={withArticle ? article : null}
+        attributes={[]}
+        materials={[]}
+      />
+    );
+
+  it("renders the edit trigger as an icon-only button with name and tooltip", () => {
+    renderDialog(true);
+    expectIconButton(
+      screen.getByRole("button", { name: "Artikel 99010 bearbeiten" }),
+      "Artikel 99010 bearbeiten"
+    );
+  });
+
+  it("keeps the text on the create trigger", () => {
+    renderDialog(false);
+    expect(
+      screen.getByRole("button", { name: "Artikel hinzufügen" })
+    ).toHaveTextContent("Artikel hinzufügen");
+  });
+
+  it("renders the packaging unit remove button as an icon-only button", () => {
+    renderDialog(false);
+    fireEvent.click(screen.getByRole("button", { name: "Artikel hinzufügen" }));
+    expectIconButton(
+      screen.getByRole("button", { name: "Einheit 1 entfernen" }),
+      "Einheit 1 entfernen"
+    );
+  });
+
+  it("keeps the text on the add-unit button", () => {
+    renderDialog(false);
+    fireEvent.click(screen.getByRole("button", { name: "Artikel hinzufügen" }));
+    expect(
+      screen.getByRole("button", { name: "Weitere Einheit" })
+    ).toHaveTextContent("Weitere Einheit");
   });
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { Trash2 } from "lucide-react";
 import { useActionState } from "react";
 import { toast } from "sonner";
 import {
@@ -43,11 +44,13 @@ export function DeleteArticleButton({
       <AlertDialogTrigger asChild>
         <Button
           type="button"
-          variant="destructive"
-          size="sm"
+          variant="outline"
+          size="icon-sm"
+          className="text-destructive hover:text-destructive"
           aria-label={`Artikel ${articleNumber} löschen`}
+          title={`Artikel ${articleNumber} löschen`}
         >
-          Löschen
+          <Trash2 aria-hidden />
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>

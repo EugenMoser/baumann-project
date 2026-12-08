@@ -1,5 +1,6 @@
 "use client";
 
+import { Pencil, X } from "lucide-react";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -60,8 +61,14 @@ export function ArticleDialog(props: Props) {
     >
       <DialogTrigger asChild>
         {article ? (
-          <Button type="button" variant="outline" size="sm" aria-label={title}>
-            Bearbeiten
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-sm"
+            aria-label={title}
+            title={title}
+          >
+            <Pencil aria-hidden />
           </Button>
         ) : (
           <Button type="button">Artikel hinzufügen</Button>
@@ -263,13 +270,14 @@ function ArticleForm({
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
+                  size="icon-sm"
                   aria-label={`Einheit ${i + 1} entfernen`}
+                  title={`Einheit ${i + 1} entfernen`}
                   onClick={() =>
                     setRows((rs) => emptyRows(rs.filter((_, j) => j !== i)))
                   }
                 >
-                  Entfernen
+                  <X aria-hidden />
                 </Button>
               </div>
               {err ? (

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
+import { expectIconButton } from "@/tests/fixtures/icon-button";
 import { SortableList } from "./sortable-list";
 
 type Item = { id: string; name: string };
@@ -76,5 +77,22 @@ describe("SortableList (6c SC-4)", () => {
   it("renders no English library texts", () => {
     render(<Wrapper />);
     expect(screen.queryByText(/pick up/i)).toBeNull();
+  });
+});
+
+describe("SortableList icon buttons", () => {
+  it("renders move up as an icon-only button with name and tooltip", () => {
+    render(<Wrapper />);
+    expectIconButton(button("Farbe 2 nach oben"), "Farbe 2 nach oben");
+  });
+
+  it("renders move down as an icon-only button with name and tooltip", () => {
+    render(<Wrapper />);
+    expectIconButton(button("Farbe 2 nach unten"), "Farbe 2 nach unten");
+  });
+
+  it("shows no arrow characters as visible text", () => {
+    const { container } = render(<Wrapper />);
+    expect(container.textContent).not.toMatch(/[↑↓]/);
   });
 });

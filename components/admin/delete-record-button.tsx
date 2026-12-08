@@ -1,5 +1,6 @@
 "use client";
 
+import { Trash2 } from "lucide-react";
 import { useActionState, useState } from "react";
 import {
   AlertDialog,
@@ -23,6 +24,8 @@ type Props = {
   title: string;
   description: string;
   buttonLabel: string;
+  // Icon-only trigger for table rows; buttonLabel becomes its name and tooltip.
+  iconOnly?: boolean;
 };
 
 // Master data deletion (D7, D8): confirmation, then the DB guard decides.
@@ -33,6 +36,7 @@ export function DeleteRecordButton({
   title,
   description,
   buttonLabel,
+  iconOnly = false,
 }: Props) {
   const [state, formAction, pending] = useActionState(action, idleState(null));
   const [open, setOpen] = useState(false);
@@ -44,9 +48,22 @@ export function DeleteRecordButton({
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
-        <Button type="button" variant="outline" size="sm">
-          {buttonLabel}
-        </Button>
+        {iconOnly ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-sm"
+            className="text-destructive hover:text-destructive"
+            aria-label={buttonLabel}
+            title={buttonLabel}
+          >
+            <Trash2 aria-hidden />
+          </Button>
+        ) : (
+          <Button type="button" variant="outline" size="sm">
+            {buttonLabel}
+          </Button>
+        )}
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>

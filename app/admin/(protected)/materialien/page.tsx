@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { DeleteRecordButton } from "@/components/admin/delete-record-button";
 import { MaterialDialog } from "@/components/admin/material-dialog";
+import { actionsCellClass } from "@/components/admin/field";
 import {
   Table,
   TableBody,
@@ -34,7 +35,9 @@ export default async function AdminMaterialsPage() {
             <TableHead>Name</TableHead>
             <TableHead>Produkte</TableHead>
             <TableHead>Artikel</TableHead>
-            <TableHead>Aktionen</TableHead>
+            <TableHead className={actionsCellClass}>
+              <span className="sr-only">Aktionen</span>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -44,15 +47,16 @@ export default async function AdminMaterialsPage() {
               <TableCell>{m.name}</TableCell>
               <TableCell>{m.productCount}</TableCell>
               <TableCell>{m.articleCount}</TableCell>
-              <TableCell>
-                <div className="flex gap-2">
+              <TableCell className={actionsCellClass}>
+                <div className="flex gap-1">
                   <MaterialDialog action={saveMaterialAction} material={m} />
                   <DeleteRecordButton
                     action={deleteMaterialAction}
                     id={m.id}
                     title="Material löschen?"
                     description={`„${m.code}“ wird endgültig gelöscht.`}
-                    buttonLabel="Löschen"
+                    buttonLabel={`Material „${m.code}“ löschen`}
+                    iconOnly
                   />
                 </div>
               </TableCell>

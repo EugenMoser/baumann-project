@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { FormState } from "@/lib/admin/form";
 import type { ColorMasterValues } from "@/lib/admin/master-schema";
 import { toast } from "sonner";
+import { expectIconButton } from "@/tests/fixtures/icon-button";
 import { ColorDialog } from "./color-dialog";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
@@ -102,5 +103,34 @@ describe("ColorDialog (SC-11)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Speichern fehlgeschlagen."
     );
+  });
+});
+
+describe("ColorDialog triggers", () => {
+  it("renders the edit trigger as an icon-only button with name and tooltip", () => {
+    render(
+      <ColorDialog
+        action={async (prev) => prev}
+        color={color}
+        families={["weiß"]}
+      />
+    );
+    expectIconButton(
+      screen.getByRole("button", { name: "Farbe „weiß“ bearbeiten" }),
+      "Farbe „weiß“ bearbeiten"
+    );
+  });
+
+  it("keeps the text on the create trigger", () => {
+    render(
+      <ColorDialog
+        action={async (prev) => prev}
+        color={null}
+        families={["weiß"]}
+      />
+    );
+    expect(
+      screen.getByRole("button", { name: "Farbe anlegen" })
+    ).toHaveTextContent("Farbe anlegen");
   });
 });

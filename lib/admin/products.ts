@@ -2,8 +2,12 @@ import { firstFreeSlug, slugBase } from "@/lib/catalog/slug";
 import type { ContentOrigin } from "@/lib/catalog/types";
 import { err, ok, type Result } from "@/lib/result";
 import type { AdminClient } from "@/lib/supabase/session";
-import { fromPg, STALE_SELECTION, type AdminError } from "./errors";
-import { needsAltReview } from "./alt-review";
+import {
+  AI_SUGGESTION_EXPIRED,
+  fromPg,
+  STALE_SELECTION,
+  type AdminError,
+} from "./errors";
 import { likePattern, type ProductFilter } from "./filter";
 import type { ProductStatus } from "./labels";
 import { productOrigins, type AcceptedText } from "./origin";
@@ -25,7 +29,6 @@ export type ProductListItem = {
   categorySlug: string;
   articleCount: number;
   updatedAt: string;
-  altReview: boolean;
 };
 
 export type AttributeOption = {
@@ -130,7 +133,7 @@ export async function listProducts(
   let query = client
     .from("product")
     .select(
-      "id, name, slug, status, sort_order, updated_at, category!inner(name, slug, sort_order), article!article_product_id_fkey(count), product_media(media(alt_text))"
+      "id, name, slug, status, sort_order, updated_at, category!inner(name, slug, sort_order), article!article_product_id_fkey(count)"
     );
   if (filter.categoryId !== null)
     query = query.eq("category_id", filter.categoryId);
@@ -153,12 +156,8 @@ export async function listProducts(
     categorySlug: p.category.slug,
     articleCount: countOf(p.article),
     updatedAt: p.updated_at,
-    altReview: needsAltReview(
-      p.name,
-      p.product_media.map((m) => m.media.alt_text)
-    ),
   }));
-  return ok(filter.altReview ? items.filter((i) => i.altReview) : items);
+  return ok(items);
 }
 
 export async function loadEditorOptions(
@@ -326,9 +325,10 @@ const SUGGESTION_FIELDS = [
 ] as const;
 
 // D6: an id counts only for this product and field, within 24 h and once.
-// The database applies every condition; anything else is ignored and logged
-// by field name only. A field saved empty keeps no AI text: its id is skipped,
-// so it neither counts toward the origin nor gets marked accepted.
+// The database applies every condition; an id that fails any of them rejects
+// the whole save (AI_SUGGESTION_EXPIRED), so AI text is never saved as human.
+// A field saved empty keeps no AI text: its id is skipped, so it neither
+// counts toward the origin nor gets marked accepted.
 async function loadAccepted(
   client: AdminClient,
   productId: number,
@@ -352,10 +352,8 @@ async function loadAccepted(
       .is("accepted_at", null)
       .maybeSingle();
     if (error) return err(fromPg(error));
-    if (data === null) {
-      console.warn("[admin] ignored AI suggestion id", field);
-      continue;
-    }
+    if (data === null)
+      return err({ kind: "invalid", message: AI_SUGGESTION_EXPIRED });
     text[key] = data.output;
     rowIds.push(rowId);
   }

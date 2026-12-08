@@ -13,47 +13,49 @@ test-first workflow.
 
 ## Status
 
-MVP complete: all roadmap features are done. The public catalog, content
-pages, inquiry form, admin area and AI text assistant are built and deployed.
-The preview is not public yet; once it is, the link appears in the About
-section of this repository.
+MVP: 12 of 14 roadmap features done. The public catalog, content pages with
+the privacy policy, inquiry form, admin area and AI text assistant are built
+and deployed. Next up are a manual click-through of the preview (feature 7a)
+and the showcase with screenshots (feature 8). A link to the preview follows
+here after the click-through.
 
 Features, estimates and decisions: [docs/roadmap.md](docs/roadmap.md)
 
 ## Features
 
-- Public catalog: category pages, product pages with variants, colours and
-  derived order numbers, related products, `ProductGroup` JSON-LD, search by
-  name and article number
-- Quality page with certificates; inquiry form prefilled with the order number,
-  which validates and then discards the request (preview only)
-- Privacy policy page in German, linked from the footer and the inquiry form;
-  its facts are pinned by tests
+- Public catalog: category pages, product pages with an image gallery (a
+  slider when there are several images) and an article and colour selection
+  that shows the resulting order number and passes it to the inquiry form,
+  related products, `ProductGroup` JSON-LD, search by name and article number
+- Quality page with certificates and a privacy policy page; inquiry form
+  prefilled with the order number, which validates and then discards the
+  request (preview only)
 - Admin: e-mail/password login, CRUD for products, articles, categories,
   colours, materials and accessories, image upload with alt text; changes are
   live without a redeploy
-- Product page gallery with a slider, article and colour selection with the
-  resulting order number
-- Editor usability: slug generated from the name, optional SEO section,
-  drag-and-drop ordering with a keyboard alternative
-- AI text assistant: suggestions for the description and the SEO texts; a
-  human accepts or discards every suggestion, and AI-generated text stays
-  labelled
-- Importer for the legacy catalog with a report of unparsed values, and a
-  removal script for all customer data
-- Handover snapshot of database and Storage, with a restore test
+- Editor for non-technical users: slugs generated from the product name, SEO
+  fields in an optional section with the automatic value as placeholder,
+  colour and image order by drag and drop with mouse and touch plus a
+  non-drag alternative
+- AI text assistant in the product editor: suggests the description, SEO
+  title and SEO description from the product data; the editor accepts or
+  discards each suggestion, and accepted text stays labelled as AI-generated,
+  also on the public product page
+- Importer for the legacy catalog with a report of unparsed values, a removal
+  script for all customer data, and a handover snapshot of database and
+  Storage with a tested restore
 - Demo notice on every page; `noindex` via meta tag, `X-Robots-Tag` and
   `robots.txt`
 
 ## Stack
 
 - Next.js 16 (App Router), React 19, TypeScript (`strict`), Tailwind CSS 4,
-  shadcn/ui
+  shadcn/ui, dnd-kit
 - Self-hosted Supabase: PostgreSQL, Auth, Storage
-- Zod for env, forms and external data
+- Zod for env, forms, external data and model output
+- Vercel AI SDK with OpenRouter (free models), Anthropic SDK (paid fallback)
 - Vitest + Testing Library, Playwright + axe, pgTAP
 - GitHub Actions, Docker, Coolify on a VPS
-- Vercel AI SDK + OpenRouter
 
 ## Architecture
 
@@ -63,12 +65,16 @@ Features, estimates and decisions: [docs/roadmap.md](docs/roadmap.md)
   functions in a single transaction
   ([ADR 0001](docs/decisions/0001-data-access.md)).
 - Public pages use ISR; every admin write revalidates them on demand.
+  `proxy.ts` answers unknown catalog URLs before ISR writes a cache entry for
+  them.
 - The admin is protected three times: `proxy.ts`, a server-side role check and
-  RLS.
-- The AI assistant runs server-side only; keys never reach the browser. An
-  hourly limit per admin and a monthly cap bound the cost. Requests try free
-  OpenRouter models first and fall back to a paid model. The human accepts
-  every suggestion, and the AI origin stays labelled
+  RLS. Sign-ins are rate-limited per client IP, the app at the reverse proxy.
+- The AI assistant runs server-side only. An app-side counter limits requests
+  per hour and admin and per month. The model chain tries up to two free
+  OpenRouter models for published products, then Claude Haiku through the
+  Anthropic SDK; drafts go to Anthropic only. Every output is validated with
+  Zod and checked for cut-off text and numbers that are not in the product
+  data. Nothing is saved until a human accepts the suggestion and saves
   ([ADR 0004](docs/decisions/0004-ai-provider.md)).
 - CI runs lint, typecheck, unit tests, build, pgTAP and E2E on every pull
   request. A push to `main` applies migrations through an SSH tunnel, triggers
@@ -86,8 +92,8 @@ code and security review → pull request, merged by a human. Specs and plans ar
 public in [docs/specs/](docs/specs/) and [docs/plans/](docs/plans/); roles and
 guardrails are described in [docs/ai-workflow.md](docs/ai-workflow.md).
 
-As of 2026-11-10, the test suite has 140 Vitest files (unit, component,
-integration), 16 Playwright specs and 13 pgTAP suites. Pre-commit hooks run
+As of 2026-11-24 the test suite has 137 Vitest files (121 unit and component,
+16 integration), 18 Playwright specs and 13 pgTAP suites. Pre-commit hooks run
 gitleaks, ESLint, Prettier, typecheck and tests.
 
 ## Customer data
@@ -115,8 +121,8 @@ pnpm dev
 is the legacy JWT format that production and CI use; the `sb_publishable_` key
 works too but skips the JWT check.
 
-The AI assistant stays off without the AI variables; see section 14 of
-[docs/deploy.md](docs/deploy.md).
+The AI assistant stays off without AI variables; they are listed in
+[docs/deploy.md](docs/deploy.md#14-ai-text-assistant) (section 14).
 
 Checks: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm db:test`, `pnpm e2e`.
 All commands are listed in [CLAUDE.md](CLAUDE.md).
