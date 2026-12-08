@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { headings, isRelative, links } from "./markdown.ts";
+import { bullets, headings, isRelative, links, section } from "./markdown.ts";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const read = (file: string) => readFileSync(path.join(root, file), "utf8");
@@ -22,6 +22,7 @@ describe("README (SC-1)", () => {
       "Stack",
       "Architecture",
       "How it is built",
+      "Known limitations",
       "Customer data",
       "Local setup",
       "License",
@@ -35,8 +36,26 @@ describe("README (SC-1)", () => {
     );
   });
 
-  it("has no preview URL", () => {
-    expect(readme).not.toMatch(/baumann\.eugen-moser\.com/);
+  it("links the preview exactly once, in Status", () => {
+    const preview = links(readme).filter((l) =>
+      /^https:\/\/baumann\.eugen-moser\.com\/?$/.test(l.target)
+    );
+    expect(preview).toHaveLength(1);
+    const inStatus = links(section(readme, "Status")).map((l) => l.target);
+    expect(inStatus).toContain(preview[0].target);
+    const full = `[${preview[0].text}](${preview[0].target})`;
+    expect(readme.replace(full, "")).not.toMatch(/baumann\.eugen-moser\.com/);
+  });
+
+  it("every known limitation links into the repo", () => {
+    const items = bullets(section(readme, "Known limitations"));
+    expect(items.length).toBeGreaterThanOrEqual(3);
+    expect(items.length).toBeLessThanOrEqual(6);
+    for (const item of items) {
+      const targets = links(item).map((l) => l.target);
+      expect(targets.some(isRelative), item).toBe(true);
+      expect(targets.filter((t) => t.startsWith(".claude/"))).toEqual([]);
+    }
   });
 
   it("gives every image alt text", () => {
@@ -59,6 +78,15 @@ describe("ai-workflow (SC-4)", () => {
       "Example: feature 7",
       "Artifacts",
     ]);
+  });
+});
+
+describe("no link points into .claude (SC-1)", () => {
+  it.each(["README.md", "docs/ai-workflow.md"])("%s", (file) => {
+    const targets = links(read(file))
+      .map((l) => l.target)
+      .filter(isRelative);
+    expect(targets.filter((t) => t.startsWith(".claude/"))).toEqual([]);
   });
 });
 

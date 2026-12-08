@@ -32,3 +32,39 @@ export function links(
 export function isRelative(target: string): boolean {
   return target !== "" && !/^(https?:|mailto:|#)/.test(target);
 }
+
+export function section(md: string, heading: string): string {
+  const lines: string[] = [];
+  let fenced = false;
+  let inside = false;
+  for (const line of md.split("\n")) {
+    if (line.startsWith("```")) fenced = !fenced;
+    if (!fenced && line.startsWith("## ")) {
+      if (inside) break;
+      inside = line.slice(3).trim() === heading;
+      continue;
+    }
+    if (inside) lines.push(line);
+  }
+  return lines.join("\n").trim();
+}
+
+export function bullets(md: string): string[] {
+  const items: string[] = [];
+  let open = false;
+  for (const line of outsideFences(md)) {
+    if (line.startsWith("- ")) {
+      items.push(line.slice(2).trim());
+      open = true;
+    } else if (open && /^\s+\S/.test(line)) {
+      items[items.length - 1] += ` ${line.trim()}`;
+    } else {
+      open = false;
+    }
+  }
+  return items;
+}
+
+export function fences(md: string, lang: string): number {
+  return md.split("\n").filter((line) => line === `\`\`\`${lang}`).length;
+}

@@ -809,3 +809,17 @@ Before committing the output, open every file:
 If a picture is wrong, fix the data on the preview and run the capture again;
 each new capture adds binaries to the repository history, so recapture only
 when the UI changed.
+
+### Recapture
+
+Run the capture again after UI changes, for example after the manual
+click-through of the preview (roadmap 7a). Each run adds binaries to the
+repository history, so do not recapture without a reason.
+
+1. Keep the showcase product, or pick another one: run
+   `pnpm showcase:explore`, choose a line and set the constant in
+   `scripts/showcase/product.ts` by hand.
+2. Run `pnpm showcase:capture`.
+3. Open every file and check it as listed above.
+4. Commit the media alone, with the message
+   `docs: recapture the showcase screenshots`.
