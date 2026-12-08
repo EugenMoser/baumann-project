@@ -1,6 +1,7 @@
 # Feature 8 — Showcase
 
-- **Status:** approved (2026-11-05)
+- **Status:** approved (2026-11-05); addendum of 2026-12-08 at the end
+  (A1–A10), approved with the `/goal` of that run
 - **Roadmap:** feature 8 ([roadmap](../roadmap.md))
 - **Estimate:** 7 h (roadmap 4 h, plus the capture script in D5, the GIF in
   D4 and the docs test in FR-1)
@@ -368,3 +369,133 @@ developer machine and is not added to the project.
   captures public pages, because without a demo link the README is the only
   place a visitor sees them, and uses a GIF instead of a video, because
   GitHub shows a GIF inline from the repository.
+
+## Addendum (2026-12-08)
+
+Plan tasks 1–4 were done on `feat/showcase` between 2026-11-05 and
+2026-11-10; task 5 (capture on the preview) is open. Since then `main` has
+moved on by 14 commits: the privacy policy (5b), security fixes, rate limits
+for sign-in and the app, a README update for features 3a to 7 (2026-11-24),
+admin UI tweaks and roadmap row 7a. The addendum brings the spec to that
+state and adds what a reader of the README needs to know. Where it differs,
+it overrides D1, D2, D9, FR-1 and the 2026-11-10 deviation.
+
+A reader of the README has three questions: what was built and why, how data
+moves through the system, and what does not work yet. The README answers all
+three without a click into another file.
+
+### A1 — Merge `main` first
+
+The branch merges `main` before any other change. `README.md` and
+`docs/roadmap.md` conflict; the resolution keeps the newer facts from `main`
+(features 3a to 7, 5b, rate limits, row 7a) inside the D1 structure.
+
+### A2 — Demo link in the README (replaces D2 and the 2026-11-10 deviation)
+
+Basic auth on the preview has been off since 2026-11-11; the preview answers
+without credentials. Decided by the developer on 2026-12-08:
+
+- The Status section links the preview once:
+  `https://baumann.eugen-moser.com`. No other place in the README names the
+  preview host.
+- The D8 command also sets that address as the repository's website.
+- The Status section says that all MVP features are built and deployed and
+  that the manual click-through (roadmap 7a) is still open. Once 7a is done,
+  updating that sentence is a small task outside this feature.
+- `PREVIEW_BASIC_AUTH` stays optional in the capture (D5); without basic auth
+  the variable is left out.
+
+### A3 — Who does what
+
+One sentence in the intro paragraph: the code is written by AI coding agents
+(Claude Code); the maintainer owns goals, scope, architecture decisions
+(ADRs), acceptance and operations. The roles in `docs/ai-workflow.md` (D7)
+say the same; if they differ, both files are brought in line.
+
+### A4 — Two data flow diagrams in "Architecture"
+
+Two Mermaid flowcharts after the Architecture bullets, each with a one-line
+lead-in. They show only what the code does; node labels use the names from
+the code. The builder checks every node against the code before the commit.
+State of the code on 2026-12-08:
+
+**(a) Admin write path.** Editor form → Server Action
+(`app/admin/(protected)/…/actions.ts`) → `runWrite` → `adminWrite` with
+`checkAdmin` → either supabase-js on the signed-in session (RLS and admin
+write policies decide) or, for writes that span several tables, a SQL
+function in one transaction (`admin_save_article`,
+`admin_set_product_colors`, `admin_set_product_media`, … via `rpc`) →
+`revalidatePath("/", "layout")` and `knownSlugs.invalidate()` → public ISR
+pages are rebuilt on the next request.
+
+**(b) AI text assistant.** "Mit KI vorschlagen" →
+`POST /admin/produkte/[id]/ki-vorschlag` → `generateCopy` →
+`reserveRequest` (`reserve_ai_request`: hourly and monthly limits, one
+`ai_request` row) → `runChain`: for a published product up to two free
+OpenRouter models first, then Claude Haiku through the Anthropic SDK; for a
+draft Anthropic only → each answer goes through `checkCopy` (Zod schema,
+cut-off text, numbers that are not in the product data); a failed answer
+moves on to the next model → one `ai_generation` row per field (the
+suggestion) and `finishRequest` closes the `ai_request` row → the editor
+shows the "KI-Vorschlag" boxes → the human clicks "Übernehmen" and then
+"Speichern" → `saveProduct` checks the suggestion with `loadAccepted` (same
+product and field, not expired, not accepted before), saves the text with
+AI origin and `markAccepted` sets `ai_generation.accepted_at`.
+
+Unlike the first sketch, `ai_generation` is written when the suggestion is
+made, not on save; saving marks it accepted.
+
+### A5 — "Known limitations"
+
+A new section between "How it is built" and "Customer data". Short and
+plain, at most six bullets, each with at least one relative link to a public
+file in the repository (never to `.claude/`). At least:
+
+- No scheduled backup: the handover snapshot of database and Storage runs by
+  hand (`scripts/ops/vps-backup.sh`, `docs/deploy.md` section 10).
+- The inquiry form validates and then discards every request in the preview
+  (`NoopInquirySender`, spec of feature 5).
+- The manual click-through of the preview (roadmap 7a) is still open.
+
+The builder may add items a visitor of the preview would notice (e.g.
+German only), taken from the roadmap ("Out of scope", "Later"). There is no
+item on restricted preview access (A2).
+
+### A6 — Test counts
+
+Recounted after the merge of `main` and dated with the day of the count:
+Vitest files, Playwright specs, pgTAP suites.
+
+### A7 — Capture stays repeatable
+
+The capture script (D5) is required, not optional: the developer may take
+the pictures again after the click-through (7a). `docs/deploy.md`
+section 15 describes a recapture, including how to keep the showcase
+product or pick another one. A recapture after this feature is a small task
+with one commit of the media.
+
+### A8 — Mermaid check on GitHub
+
+GitHub renders Mermaid only in its own viewer, so the diagrams are checked on
+GitHub: the builder pushes `feat/showcase` (the branch only; no pull request,
+no merge) and opens the README of the branch on GitHub in a browser. Both
+diagrams must render without a syntax error. The push is approved with the
+`/goal` of this run.
+
+### A9 — Out of scope (in addition)
+
+- Changes to app code or UI. The admin alignment work of 2026-11-19 lives on
+  its own branch and is not part of this feature; the screenshots show the
+  admin as deployed on the day of the capture.
+- A scheduled backup (a small item of its own, if time allows).
+- The open review follow-ups of earlier features.
+- The click-through 7a itself (done by the developer).
+
+### A10 — Requirements and success criteria (changes)
+
+| ID   | Change                                                                                                                                                                                                                                                                                                                                                                     |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FR-1 | **SC-1** (unit, docs test) now expects the headings Status, Screenshots, Features, Stack, Architecture, How it is built, Known limitations, Customer data, Local setup, License; exactly one URL of the preview host, inside "Status"; two ` ```mermaid ` blocks inside "Architecture"; every bullet of "Known limitations" with at least one relative link that resolves. |
+| FR-1 | **SC-1** (review) also: the intro has the A3 sentence; the diagrams match the code (A4); the test counts are recounted (A6).                                                                                                                                                                                                                                               |
+| FR-7 | Diagrams render on GitHub. **SC-7** (run): both Mermaid diagrams render on the README of the pushed branch `feat/showcase`, checked in a browser with a screenshot in the Gate 2 report.                                                                                                                                                                                   |
+| FR-6 | **SC-6**: the roadmap shows feature 8 done; the `CLAUDE.md` status says all MVP features are done except the click-through 7a.                                                                                                                                                                                                                                             |
