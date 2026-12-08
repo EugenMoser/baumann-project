@@ -66,5 +66,7 @@ export function bullets(md: string): string[] {
 }
 
 export function fences(md: string, lang: string): number {
-  return md.split("\n").filter((line) => line === `\`\`\`${lang}`).length;
+  const escaped = lang.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(`^\`\`\`${escaped}\\s*$`);
+  return md.split("\n").filter((line) => pattern.test(line)).length;
 }

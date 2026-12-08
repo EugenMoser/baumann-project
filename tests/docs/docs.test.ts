@@ -3,7 +3,14 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { bullets, headings, isRelative, links, section } from "./markdown.ts";
+import {
+  bullets,
+  fences,
+  headings,
+  isRelative,
+  links,
+  section,
+} from "./markdown.ts";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const read = (file: string) => readFileSync(path.join(root, file), "utf8");
@@ -56,6 +63,10 @@ describe("README (SC-1)", () => {
       expect(targets.some(isRelative), item).toBe(true);
       expect(targets.filter((t) => t.startsWith(".claude/"))).toEqual([]);
     }
+  });
+
+  it("Architecture has two data flow diagrams", () => {
+    expect(fences(section(readme, "Architecture"), "mermaid")).toBe(2);
   });
 
   it("gives every image alt text", () => {

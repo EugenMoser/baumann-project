@@ -73,4 +73,8 @@ describe("fences", () => {
       fences("```mermaid\nx\n```\n```ts\n```\n```mermaid\n```", "mermaid")
     ).toBe(2);
   });
+
+  it("counts a fence line with trailing whitespace", () => {
+    expect(fences("```mermaid \nx\n```\n```mermaid\t\n```", "mermaid")).toBe(2);
+  });
 });

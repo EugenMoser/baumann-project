@@ -86,6 +86,64 @@ Features, estimates and decisions: [docs/roadmap.md](docs/roadmap.md)
   ([ADR 0002](docs/decisions/0002-deploy.md),
   [ADR 0005](docs/decisions/0005-production-migrations.md)).
 
+An admin write goes through one gate, `adminWrite`, before anything reaches the
+database, and every successful write refreshes the public pages.
+
+```mermaid
+flowchart TD
+  form["Editor form"] --> action["Server Action in actions.ts"]
+  action --> run["runWrite (lib/admin/server.ts)"]
+  run --> gate["adminWrite (lib/admin/write.ts)"]
+  gate --> check["checkAdmin: role claim of the session"]
+  check --> who{"who is calling?"}
+  who -->|"anonymous"| login["redirect to /admin/login"]
+  who -->|"forbidden"| denied["error state: forbidden"]
+  who -->|"admin"| multi{"spans several tables?"}
+  multi -->|"no"| rls["supabase-js on the signed-in session: RLS and admin write policies decide"]
+  multi -->|"yes"| sqlfn["rpc admin_save_article, admin_set_product_colors and others: one SQL function, one transaction"]
+  rls --> okq{"write ok?"}
+  sqlfn --> okq
+  okq -->|"no"| failed1["error state back to the form, db errors logged by code only"]
+  okq -->|"yes"| reval["revalidatePath of / layout, knownSlugs.invalidate"]
+  reval --> isr["public ISR pages rebuilt on the next request"]
+```
+
+The AI text assistant only suggests: the suggestion is stored as an audit row,
+and the product changes when a human accepts it and saves.
+
+```mermaid
+flowchart TD
+  start["Mit KI vorschlagen (ai-suggest.tsx)"] --> route["POST /admin/produkte/[id]/ki-vorschlag"]
+  route --> guard["origin, content type, checkAdmin"]
+  guard --> allowed{"request allowed?"}
+  allowed -->|"no"| reject["JSON error 400, 401, 403 or 415"]
+  allowed -->|"yes"| gen["generateCopy (lib/ai/generate.ts)"]
+  gen --> reserve["reserveRequest: rpc reserve_ai_request writes one ai_request row"]
+  reserve --> limit{"within hourly and monthly limit?"}
+  limit -->|"no"| limited["JSON error 429"]
+  limit -->|"yes"| chain["runChain (lib/ai/chain.ts)"]
+  chain --> pub{"published?"}
+  pub -->|"yes"| freeFirst["up to MAX_FREE_TIERS free OpenRouter models, then Anthropic Claude Haiku"]
+  pub -->|"no"| anthropic["Anthropic Claude Haiku only"]
+  freeFirst --> attempt["next model answers"]
+  anthropic --> attempt
+  attempt --> checkCopy["checkCopy: Zod schema, cut-off text, numbers not in the product data"]
+  checkCopy --> passed{"check passed?"}
+  passed -->|"no"| more{"more models?"}
+  more -->|"yes"| attempt
+  more -->|"no"| failed["finishRequest: failed, JSON error 502"]
+  passed -->|"yes"| rows["one ai_generation row per field"]
+  rows --> done["finishRequest: succeeded"]
+  done --> boxes["editor shows the KI-Vorschlag boxes"]
+  boxes --> accept["human clicks Übernehmen, then Speichern"]
+  accept --> save["saveProduct (lib/admin/products.ts)"]
+  save --> load["loadAccepted: same product and field, not expired, not accepted before"]
+  load --> valid{"suggestion valid?"}
+  valid -->|"no"| expired["save rejected: AI_SUGGESTION_EXPIRED"]
+  valid -->|"yes"| stored["text saved with AI origin"]
+  stored --> mark["markAccepted sets ai_generation.accepted_at"]
+```
+
 All decisions: [docs/decisions/](docs/decisions/)
 
 ## How it is built
@@ -107,8 +165,8 @@ gitleaks, ESLint, Prettier, typecheck and tests.
   [docs/deploy.md](docs/deploy.md#10-handover-snapshot-and-restore)).
 - The inquiry form validates every request and then discards it; nothing is
   sent or stored ([content and inquiry spec](docs/specs/2026-10-09-content-inquiry-design.md)).
-- The manual click-through of the preview is still open, so findings from it
-  are not fixed yet ([roadmap, feature 7a](docs/roadmap.md)).
+- The manual click-through of the preview is still open
+  ([roadmap, feature 7a](docs/roadmap.md)).
 - The site is German only; an English translation is a later item
   ([roadmap](docs/roadmap.md#later)).
 
