@@ -3,7 +3,12 @@
 // request. Prints one line per published product, best candidate first.
 import { test } from "@playwright/test";
 import { loadShowcaseEnv } from "./load";
-import { contextOptions, createRunGuard, login } from "./support";
+import {
+  contextOptions,
+  createRunGuard,
+  failureMessage,
+  login,
+} from "./support";
 
 const env = loadShowcaseEnv();
 
@@ -27,15 +32,27 @@ function score(c: Candidate): number {
   return criteria * 1000 + c.images + c.articles + c.colours;
 }
 
+const guard = createRunGuard(env);
+
+// A blocked write usually surfaces as a timeout first: name the blocked
+// requests (method and path only) when the test failed.
+test.afterEach(({}, testInfo) => {
+  if (
+    testInfo.status !== testInfo.expectedStatus &&
+    guard.violations.length > 0
+  ) {
+    console.error(failureMessage("test failed", guard.violations));
+  }
+});
+
 test("list showcase candidates", async ({ browser }) => {
   test.setTimeout(300_000);
-  const guard = createRunGuard(env);
   const context = await browser.newContext(
     contextOptions(env, { viewport: { width: 1440, height: 900 } })
   );
   await guard.install(context);
   const page = await context.newPage();
-  await login(page, env);
+  await login(page, env, guard);
 
   // Admin ids by product name, published products only.
   const rows = await page.locator("tbody tr").evaluateAll((trs) =>

@@ -9,8 +9,8 @@ import type {
 import type { ShowcaseEnv } from "./env";
 import { createWriteGuard } from "./guard";
 
-// browser.newContext() does not inherit `use` from the config, so the base
-// URL and the origin-bound basic auth are set here for every context.
+// The base URL and the origin-bound basic auth are set explicitly on every
+// context, so the origin binding does not depend on the Playwright config.
 export function contextOptions(
   env: ShowcaseEnv,
   extra: BrowserContextOptions = {}
@@ -23,6 +23,17 @@ export function contextOptions(
     deviceScaleFactor: 1,
     ...extra,
   };
+}
+
+// Appends the blocked requests ("METHOD /path" only) to a failure message,
+// so a failure caused by the guard is not mistaken for something else.
+export function failureMessage(
+  message: string,
+  violations: readonly string[]
+): string {
+  return violations.length > 0
+    ? `${message}; blocked requests: ${violations.join(", ")}`
+    : message;
 }
 
 export type WriteGuard = {
@@ -57,12 +68,20 @@ export function createRunGuard(env: ShowcaseEnv): WriteGuard {
 }
 
 // The original error is dropped on purpose: a failed fill or click would
-// quote the typed value in its call log.
-export async function login(page: Page, env: ShowcaseEnv): Promise<void> {
+// quote the typed value in its call log. Blocked requests are named, because
+// a blocked login POST looks the same as wrong credentials.
+export async function login(
+  page: Page,
+  env: ShowcaseEnv,
+  guard: WriteGuard
+): Promise<void> {
   const response = await page.goto("/admin/login");
   if (!response || response.status() !== 200) {
     throw new Error(
-      `login page answered HTTP ${response ? response.status() : "none"}`
+      failureMessage(
+        `login page answered HTTP ${response ? response.status() : "none"}`,
+        guard.violations
+      )
     );
   }
   try {
@@ -71,6 +90,6 @@ export async function login(page: Page, env: ShowcaseEnv): Promise<void> {
     await page.getByRole("button", { name: "Anmelden" }).click();
     await page.waitForURL(/\/admin\/produkte$/, { timeout: 15_000 });
   } catch {
-    throw new Error("login failed");
+    throw new Error(failureMessage("login failed", guard.violations));
   }
 }

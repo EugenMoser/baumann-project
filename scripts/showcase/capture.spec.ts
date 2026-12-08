@@ -19,6 +19,7 @@ import { resolveProduct } from "./product";
 import {
   contextOptions,
   createRunGuard,
+  failureMessage,
   login,
   type WriteGuard,
 } from "./support";
@@ -97,6 +98,18 @@ test.describe.serial("showcase capture", () => {
   test.beforeAll(() => {
     guard = createRunGuard(env);
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), "showcase-capture-"));
+  });
+
+  // A blocked write usually surfaces as a timeout or a failed login first:
+  // name the blocked requests (method and path only) for any failed test.
+  test.afterEach(({}, testInfo) => {
+    if (
+      guard &&
+      testInfo.status !== testInfo.expectedStatus &&
+      guard.violations.length > 0
+    ) {
+      console.error(failureMessage("test failed", guard.violations));
+    }
   });
 
   // Real-data screenshots and the video must not linger in the temp
@@ -178,7 +191,7 @@ test.describe.serial("showcase capture", () => {
     test.setTimeout(60_000 + 3 * (30 + SETTLE_SECONDS) * 1000 + 30_000);
     const context = await newContext(browser, { viewport: DESKTOP });
     const page = await context.newPage();
-    await login(page, env);
+    await login(page, env, guard);
 
     await shot(page, "admin-products.png");
 
