@@ -19,7 +19,7 @@ All MVP features are built and deployed: the public catalog, content pages
 with the privacy policy, inquiry form, admin area and AI text assistant. The
 manual click-through of the preview (roadmap feature 7a) is still open.
 
-Preview: [baumann.eugen-moser.com](https://baumann.eugen-moser.com) (demo
+Preview: [baumann.eugen-moser.com](https://baumann.eugen-moser.com) (real catalog
 data, not indexed, inquiries are discarded)
 
 Features, estimates and decisions: [docs/roadmap.md](docs/roadmap.md)
