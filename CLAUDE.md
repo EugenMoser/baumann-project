@@ -9,8 +9,9 @@ the customer's live website is not part of this repo.
 
 ## Status
 
-Active. MVP: 12 of 14 features done (6a/6b count as one). Next: 7a (manual click-through
-of the preview), then feature 8 (showcase).
+Active. MVP: 13 of 14 features done (6a/6b count as one). Next: 7a (manual click-through
+of the preview), then the README screenshots of feature 8 (`pnpm showcase:capture`, see
+`docs/deploy.md` section 15).
 Roadmap: `docs/roadmap.md` · Data model: `docs/data-model.md`
 
 ## Tech stack
@@ -40,6 +41,8 @@ Roadmap: `docs/roadmap.md` · Data model: `docs/data-model.md`
 - Create or reset an admin user: `printf '%s' "$PW" | pnpm admin:create --email <address>` (see `docs/deploy.md`)
 - Remove orphan images: `pnpm media:prune [--apply]` (see `docs/deploy.md`)
 - Handover snapshot of database and Storage: `scripts/ops/vps-backup.sh` — run by hand on the VPS, not locally (see `docs/deploy.md` section 10)
+- Showcase screenshots and GIF: `pnpm showcase:capture` — logs in to the preview and requests one AI suggestion, the write guard blocks everything else (see `docs/deploy.md` section 15)
+- Pick the showcase product (reads only, no AI request): `pnpm showcase:explore` (see `docs/deploy.md` section 15)
 - E2E on another port (e.g. when 3000 is taken): `E2E_PORT=3100 pnpm e2e`
 - Build: `pnpm build` (needs `NEXT_PUBLIC_SITE_URL`, see `.env.example`)
 - Fresh clone: run `pnpm exec next typegen` (or `build`/`dev`) once before `pnpm typecheck`
@@ -65,12 +68,17 @@ Roadmap: `docs/roadmap.md` · Data model: `docs/data-model.md`
   feature workflow.
 - Never remove the demo notice or `noindex` (meta, `X-Robots-Tag`, `robots.txt`).
 - Label AI-generated content and AI features in the UI.
-- Never commit source exports, DB dumps or images; images live only in Supabase Storage.
+- Never commit source exports, DB dumps or catalog images; images live only in
+  Supabase Storage. The only exception are the README screenshots in
+  `docs/screenshots/` (feature 8), which show real catalog data with the
+  customer's consent.
 - Service-role key and AI calls are server-side only; AI endpoints need a rate
   limit and cost cap.
 - Never delete, move or rename anything in a `10_Business` folder — stop and ask.
 - Agents and automated tests (e.g. ui-checker, Playwright, manual form tests by
-  Claude) never submit admin forms against the preview database. Admin feature
+  Claude) never submit admin forms against the preview database, except
+  `pnpm showcase:capture`, which logs in and requests one AI suggestion; its
+  write guard blocks everything else. Admin feature
   work and UI checks that write data run against the local stack (dev server
   command above).
 

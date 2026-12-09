@@ -729,3 +729,97 @@ The admin editor offers "Mit KI vorschlagen" (route
   preview; it counts against the monthly cap.
 - `pnpm ai:try` (see `CLAUDE.md`) tries the chain from a developer machine
   without writing anything.
+
+## 15. Showcase capture
+
+`pnpm showcase:capture` writes the README screenshots and the GIF of the AI
+assistant into `docs/screenshots/` (spec D3 to D5 of feature 8). It drives a
+browser against the preview with real data. It uses its own Playwright config
+(`playwright.showcase.config.ts`, files in `scripts/showcase/`), so
+`pnpm e2e` and CI never run it.
+
+Prerequisites, all set up before the first run:
+
+1. AI on the preview as in section 14: variables set in Coolify, redeployed,
+   provider limits and the 90 s proxy timeout checked. `AI_FREE_MODELS` empty
+   is recommended, so the suggestion comes from the paid fallback model at
+   once.
+2. A showcase admin account on the preview with a neutral address (the admin
+   header shows it in the screenshots), created with `pnpm admin:create`
+   (section 3, step 4).
+3. `ffmpeg` on the `PATH` of the developer machine (GIF conversion).
+4. An env file, `.env.showcase` in the repository root, or any file named by
+   `SHOWCASE_ENV_FILE` (needed in a git worktree). The `.env*` ignore rule
+   covers it.
+
+| Variable                                          | Meaning                                                                                                         |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `SHOWCASE_BASE_URL`                               | required; `https://` (plain `http://` only for `127.0.0.1` and `localhost`); no credentials in the URL          |
+| `SHOWCASE_ADMIN_EMAIL`, `SHOWCASE_ADMIN_PASSWORD` | required; the showcase admin account                                                                            |
+| `PREVIEW_BASIC_AUTH`                              | optional `user:password` while the preview is behind basic auth; sent only to the origin of `SHOWCASE_BASE_URL` |
+| `SHOWCASE_PRODUCT`                                | optional `<category>/<slug>/<admin id>`; overrides the constant in `scripts/showcase/product.ts` (trial runs)   |
+| `SHOWCASE_OUT_DIR`                                | optional output directory; default `docs/screenshots`                                                           |
+
+A missing or malformed variable, or a missing `ffmpeg`, ends the run with
+exit code 2 before a browser starts; the message names the variable and never
+prints a value.
+
+Commands:
+
+- `pnpm showcase:explore` reads the admin product list and the public pages
+  (`GET` only plus the login, no AI request) and prints one line per
+  published product: `category/slug | admin id | images | articles | colours |
+description`, best candidate first. Pick the showcase product from it and
+  set `SHOWCASE_PRODUCT` in `scripts/showcase/product.ts` by hand; the capture
+  never picks a product at run time.
+- `pnpm showcase:capture` takes seven viewport screenshots (1440 x 900; the
+  mobile one 390 x 844), records the AI flow as video and converts it with
+  `ffmpeg` to a GIF (960 px wide, about 10 fps, the wait for the model cut to
+  about one second). It never clicks "Speichern".
+
+Trial run on the local stack (no AI request on the preview): start the stack
+and the production build as for `pnpm e2e` (`CLAUDE.md`), start the server
+with `AI_FAKE_MODEL=1`, `HOSTNAME=127.0.0.1` and a `NEXT_PUBLIC_SITE_URL` of
+`http://127.0.0.1:<port>`, create an admin with `pnpm admin:create` against
+the local stack, then write an env file with `SHOWCASE_BASE_URL` set to the
+local server, the local admin credentials, `SHOWCASE_OUT_DIR` pointing to a
+scratch directory and, unless the seed product is wanted, `SHOWCASE_PRODUCT`.
+Run both commands with `SHOWCASE_ENV_FILE=<that file>`. Local product images
+are missing in the seed; the pictures show broken images, which is expected.
+
+What a run writes on the preview: the admin login session and one
+`ai_request` row with the suggestion log, counted against the monthly cap
+(section 14). No catalog data changes: a write guard on every browser
+context aborts each request that is not `GET` or `HEAD`, except the login
+action on `/admin/login` and one `POST /admin/produkte/<id>/ki-vorschlag`.
+A blocked request fails the run and names method and path only.
+
+Output is written only after the whole run succeeded (temporary directory,
+then copy), so a failed run leaves the committed files as they were. Limits:
+each PNG at most 600 KB, the GIF at most 5 MB and 25 s.
+
+Before committing the output, open every file:
+
+- the demo notice is visible and nothing on the page is hidden or edited;
+- the admin header shows the neutral showcase address, not a personal one;
+- no leftover test records (products or colours named "Test...") appear;
+- the product images load; the GIF shows the steps of the AI flow with the
+  "KI-Vorschlag" labels and no "Speichern" click.
+
+If a picture is wrong, fix the data on the preview and run the capture again;
+each new capture adds binaries to the repository history, so recapture only
+when the UI changed.
+
+### Recapture
+
+Run the capture again after UI changes, for example after the manual
+click-through of the preview (roadmap 7a). Each run adds binaries to the
+repository history, so do not recapture without a reason.
+
+1. Keep the showcase product, or pick another one: run
+   `pnpm showcase:explore`, choose a line and set the constant in
+   `scripts/showcase/product.ts` by hand.
+2. Run `pnpm showcase:capture`.
+3. Open every file and check it as listed above.
+4. Commit the media alone, with the message
+   `docs: recapture the showcase screenshots`.

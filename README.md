@@ -9,15 +9,18 @@ Rebuild of the product catalog of an injection-moulding manufacturer (parts for
 the caravan industry, ~126 product groups / ~283 articles) as a dynamic
 Next.js + Supabase web app with an admin area and an AI text assistant. It is a
 public reference project, built with AI coding agents in a spec-first,
-test-first workflow.
+test-first workflow. The code is written by AI coding agents (Claude Code);
+the maintainer owns goals, scope, architecture decisions
+([ADRs](docs/decisions/)), acceptance and operations.
 
 ## Status
 
-MVP: 12 of 14 roadmap features done. The public catalog, content pages with
-the privacy policy, inquiry form, admin area and AI text assistant are built
-and deployed. Next up are a manual click-through of the preview (feature 7a)
-and the showcase with screenshots (feature 8). A link to the preview follows
-here after the click-through.
+All MVP features are built and deployed: the public catalog, content pages
+with the privacy policy, inquiry form, admin area and AI text assistant. The
+manual click-through of the preview (roadmap feature 7a) is still open.
+
+Preview: [baumann.eugen-moser.com](https://baumann.eugen-moser.com) (real catalog
+data, not indexed, inquiries are discarded)
 
 Features, estimates and decisions: [docs/roadmap.md](docs/roadmap.md)
 
@@ -27,9 +30,10 @@ Features, estimates and decisions: [docs/roadmap.md](docs/roadmap.md)
   slider when there are several images) and an article and colour selection
   that shows the resulting order number and passes it to the inquiry form,
   related products, `ProductGroup` JSON-LD, search by name and article number
-- Quality page with certificates and a privacy policy page; inquiry form
-  prefilled with the order number, which validates and then discards the
-  request (preview only)
+- Quality page with certificates and a privacy policy page (in German,
+  linked from the footer and the inquiry form, its facts pinned by tests);
+  inquiry form prefilled with the order number, which validates and then
+  discards the request (preview only)
 - Admin: e-mail/password login, CRUD for products, articles, categories,
   colours, materials and accessories, image upload with alt text; changes are
   live without a redeploy
@@ -82,6 +86,46 @@ Features, estimates and decisions: [docs/roadmap.md](docs/roadmap.md)
   ([ADR 0002](docs/decisions/0002-deploy.md),
   [ADR 0005](docs/decisions/0005-production-migrations.md)).
 
+Main path of an admin write: every Server Action goes through `runWrite`, and
+each write function decides between a direct write and an SQL function.
+
+```mermaid
+flowchart TD
+  form["Editor form, Server Action"] --> run["runWrite, adminWrite"]
+  run --> check["checkAdmin: app_metadata.role"]
+  check --> who{"admin?"}
+  who -->|"no"| err["login redirect or error state"]
+  who -->|"yes"| multi{"several tables?"}
+  multi -->|"no"| rls["supabase-js, RLS decides"]
+  multi -->|"yes"| sql["rpc admin_*, one transaction"]
+  rls --> okq{"write ok?"}
+  sql --> okq
+  okq -->|"no"| err
+  okq -->|"yes"| reval["revalidatePath, knownSlugs.invalidate"]
+  reval --> isr["ISR pages rebuilt on next request"]
+```
+
+Main path of the AI text assistant: it only suggests, and the product changes
+when a human accepts the suggestion and saves.
+
+```mermaid
+flowchart TD
+  start["Mit KI vorschlagen: POST route, checks"] --> limit{"reserve_ai_request: within limits?"}
+  limit -->|"no"| err["JSON error"]
+  limit -->|"yes"| pub{"published?"}
+  pub -->|"yes: up to 2 free models, then Haiku"| attempt["runChain: call next model"]
+  pub -->|"no: Claude Haiku only"| attempt
+  attempt -->|"answer"| check{"checkCopy passed?"}
+  attempt -->|"error or timeout"| more{"more models?"}
+  check -->|"no"| more
+  more -->|"yes"| attempt
+  more -->|"no"| err
+  check -->|"yes"| rows["ai_generation rows, finishRequest"]
+  rows --> accept["KI-Vorschlag: Übernehmen, Speichern"]
+  accept --> save["saveProduct: loadAccepted"]
+  save --> mark["markAccepted: accepted_at"]
+```
+
 All decisions: [docs/decisions/](docs/decisions/)
 
 ## How it is built
@@ -92,9 +136,21 @@ code and security review → pull request, merged by a human. Specs and plans ar
 public in [docs/specs/](docs/specs/) and [docs/plans/](docs/plans/); roles and
 guardrails are described in [docs/ai-workflow.md](docs/ai-workflow.md).
 
-As of 2026-11-24 the test suite has 137 Vitest files (121 unit and component,
+As of 2026-12-08 the test suite has 143 Vitest files (127 unit and component,
 16 integration), 18 Playwright specs and 13 pgTAP suites. Pre-commit hooks run
 gitleaks, ESLint, Prettier, typecheck and tests.
+
+## Known limitations
+
+- There is no scheduled backup: the handover snapshot of database and Storage
+  is taken by hand ([scripts/ops/vps-backup.sh](scripts/ops/vps-backup.sh),
+  [docs/deploy.md](docs/deploy.md#10-handover-snapshot-and-restore)).
+- The inquiry form validates every request and then discards it; nothing is
+  sent or stored ([content and inquiry spec](docs/specs/2026-10-09-content-inquiry-design.md)).
+- The manual click-through of the preview is still open
+  ([roadmap, feature 7a](docs/roadmap.md)).
+- The site is German only; an English translation is a later item
+  ([roadmap](docs/roadmap.md#later)).
 
 ## Customer data
 
