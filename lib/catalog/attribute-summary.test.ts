@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   attributeColumns,
+  distinguishingColumns,
   formatAttributeValue,
   summarizeAttributes,
 } from "./attribute-summary";
@@ -189,5 +190,35 @@ describe("formatAttributeValue (4b SC-4)", () => {
     expect(formatAttributeValue(8, "mm")).toBe("8 mm");
     expect(formatAttributeValue(9.5, "mm")).toBe("9,5 mm");
     expect(formatAttributeValue("glatt", null)).toBe("glatt");
+  });
+});
+
+describe("distinguishingColumns (4b D4, correction 2026-12-23)", () => {
+  const attr = (key: string, value: number): ArticleAttributeView => ({
+    key,
+    label: key,
+    unit: null,
+    value,
+    sortOrder: 0,
+  });
+  const keys = (articles: ArticleView[]) =>
+    distinguishingColumns(articles).map((c) => c.key);
+
+  it("keeps measures that differ and drops shared ones", () => {
+    expect(
+      keys([
+        article("1", [attr("a", 1), attr("b", 5)]),
+        article("2", [attr("a", 2), attr("b", 5)]),
+      ])
+    ).toEqual(["a"]);
+  });
+
+  it("keeps a measure that an article lacks", () => {
+    expect(keys([article("1", [attr("a", 1)]), article("2")])).toEqual(["a"]);
+  });
+
+  it("keeps a shared measure the spec list above does not show", () => {
+    const attrs = ["a", "b", "c", "d", "e"].map((k) => attr(k, 1));
+    expect(keys([article("1", attrs), article("2", attrs)])).toEqual(["e"]);
   });
 });

@@ -14,6 +14,9 @@ function media(n: number, width: number, height: number): MediaView {
   };
 }
 
+const dot = (n: number) =>
+  screen.getByRole("button", { name: `Bild ${n} von 3 anzeigen` });
+
 describe("Gallery (4b SC-3)", () => {
   beforeEach(() => {
     window.matchMedia = vi.fn().mockReturnValue({ matches: true });
@@ -67,7 +70,7 @@ describe("Gallery (4b SC-3)", () => {
     }
   });
 
-  it("(4b SC-3) buttons scroll the track and the indicator follows it", () => {
+  it("(4b SC-3) arrows scroll the track and the dots follow it", () => {
     render(
       <Gallery
         media={[media(1, 465, 200), media(2, 800, 600), media(3, 465, 200)]}
@@ -92,14 +95,16 @@ describe("Gallery (4b SC-3)", () => {
     ).toBeDisabled();
     const next = screen.getByRole("button", { name: "Nächstes Bild" });
     expect(next).toBeEnabled();
-    expect(screen.getByText("1 / 3")).toBeInTheDocument();
+    expect(screen.queryByText("1 / 3")).toBeNull();
+    expect(dot(1)).toHaveAttribute("aria-current", "true");
+    expect(dot(3)).not.toHaveAttribute("aria-current");
 
     fireEvent.click(next);
     expect(scrollTo).toHaveBeenCalledWith({ left: 300, behavior: "smooth" });
 
     track.scrollLeft = 600;
     fireEvent.scroll(track);
-    expect(screen.getByText("3 / 3")).toBeInTheDocument();
+    expect(dot(3)).toHaveAttribute("aria-current", "true");
     expect(
       screen.getByRole("button", { name: "Nächstes Bild" })
     ).toBeDisabled();
@@ -175,11 +180,28 @@ describe("Gallery (4b SC-3)", () => {
 
     track.scrollLeft = 600;
     fireEvent.scroll(track);
-    expect(screen.getByText("3 / 3")).toBeInTheDocument();
+    expect(dot(3)).toHaveAttribute("aria-current", "true");
     expect(
       screen.getByRole("button", { name: "Nächstes Bild" })
     ).toBeDisabled();
     expect(track).toHaveFocus();
+  });
+
+  it("(4b SC-3) a dot scrolls to its image and keeps the focus", () => {
+    const track = renderThree();
+    dot(3).focus();
+    fireEvent.click(dot(3));
+    expect(track.scrollTo).toHaveBeenCalledWith({
+      left: 600,
+      behavior: "smooth",
+    });
+    track.scrollLeft = 600;
+    fireEvent.scroll(track);
+    expect(dot(3)).toHaveFocus();
+  });
+
+  it("(4b SC-3) hides the scrollbar of the track", () => {
+    expect(renderThree()).toHaveClass("[scrollbar-width:none]");
   });
 
   it("(4b SC-3) shows the fallback box without images", () => {

@@ -139,28 +139,16 @@ export function ArticleSelect({ options }: { options: ArticleOption[] }) {
   );
 }
 
-// Order numbers of one article's colour for the article table; outside a
-// provider the server-rendered fallback.
-export function SelectedOrderNumber({
-  numbers,
-  fallback,
-}: {
-  numbers: Record<string, string>;
-  fallback: string;
-}) {
-  const selection = useSelection();
-  const value = (selection?.color && numbers[selection.color]) || fallback;
-  return <span className="font-mono">{value}</span>;
-}
-
 // D4: the order number and the inquiry link follow the chosen article and
 // colour; outside a provider the first article's server default.
 export function SelectedResult({
   byArticle,
   label,
+  announce = true,
 }: {
   byArticle: VariantMatrix["byArticle"];
   label: string;
+  announce?: boolean; // one live region per page is enough
 }) {
   const selection = useSelection();
   const number = selection
@@ -174,7 +162,7 @@ export function SelectedResult({
             {label}
           </span>
           <span
-            aria-live="polite"
+            aria-live={announce ? "polite" : undefined}
             className="break-words font-mono text-xl font-medium"
           >
             {number}

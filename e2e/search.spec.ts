@@ -2,11 +2,11 @@ import { expect, test } from "@playwright/test";
 
 test.describe("search (SC-8)", () => {
   test("exact order number redirects to the article", async ({ page }) => {
-    await page.goto("/suche?q=99010-1");
+    await page.goto("/suche?q=99011-1");
     await expect(page).toHaveURL(
-      /\/produkte\/moebelteile\/testkeil-mit-daempfung#artikel-99010$/
+      /\/produkte\/moebelteile\/testkeil-mit-daempfung#artikel-99011$/
     );
-    await expect(page.locator("#artikel-99010")).toHaveCSS(
+    await expect(page.locator("#artikel-99011")).toHaveCSS(
       "background-color",
       "rgb(255, 246, 239)"
     );
@@ -18,6 +18,11 @@ test.describe("search (SC-8)", () => {
     await page.goto(`/suche?q=${encodeURIComponent("99211/80 - 0")}`);
     await expect(page).toHaveURL(
       /\/produkte\/sanitaer\/testrohrschelle#artikel-99211-80$/
+    );
+    // The product's only article: highlighted through :target.
+    await expect(page.locator("#artikel-99211-80")).toHaveCSS(
+      "background-color",
+      "rgb(255, 246, 239)"
     );
   });
 

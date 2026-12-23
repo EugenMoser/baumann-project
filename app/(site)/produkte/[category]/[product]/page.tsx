@@ -8,6 +8,7 @@ import { JsonLd } from "@/components/catalog/json-ld";
 import { OrderNumberList } from "@/components/catalog/order-number-list";
 import { Paragraphs } from "@/components/catalog/paragraphs";
 import { RelatedProducts } from "@/components/catalog/related-products";
+import { SelectionBar } from "@/components/catalog/selection-bar";
 import { SelectionBlock } from "@/components/catalog/selection-block";
 import { SpecList } from "@/components/catalog/spec-list";
 import { Breadcrumb } from "@/components/site/breadcrumb";
@@ -108,9 +109,11 @@ export default async function ProductPage({ params }: Props) {
           <ArticleTable
             productName={page.name}
             articles={page.articles}
-            matrix={matrix}
             productMaterial={page.material}
           />
+          {page.articles.length > 1 && (
+            <SelectionBar byArticle={matrix.byArticle} />
+          )}
           <OrderNumberList page={page} />
         </section>
       </SelectionProvider>
