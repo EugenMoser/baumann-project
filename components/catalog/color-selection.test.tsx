@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   ColorPicker,
-  SelectedOrderNumber,
+  SelectedResult,
   SelectionProvider,
   useSelection,
 } from "./color-selection";
@@ -29,9 +29,14 @@ describe("ColorPicker (FR-5, SC-5)", () => {
     render(
       <SelectionProvider defaultColor="color-3" articles={["99010"]}>
         <ColorPicker options={options} />
-        <SelectedOrderNumber
-          numbers={{ "color-3": "99010 - 1", "color-1": "99010 - 2" }}
-          fallback="99010 - 1"
+        <SelectedResult
+          byArticle={{
+            "99010": {
+              numbers: { "color-3": "99010 - 1", "color-1": "99010 - 2" },
+              fallback: "99010 - 1",
+            },
+          }}
+          label="Bestell-Nr."
         />
       </SelectionProvider>
     );
@@ -42,7 +47,12 @@ describe("ColorPicker (FR-5, SC-5)", () => {
   });
 
   it("shows the fallback outside a provider", () => {
-    render(<SelectedOrderNumber numbers={{}} fallback="99300" />);
+    render(
+      <SelectedResult
+        byArticle={{ "99300": { numbers: {}, fallback: "99300" } }}
+        label="Bestell-Nr."
+      />
+    );
     expect(screen.getByText("99300")).toBeInTheDocument();
   });
 

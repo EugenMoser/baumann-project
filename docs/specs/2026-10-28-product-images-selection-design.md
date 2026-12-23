@@ -1,6 +1,7 @@
 # Feature 4b — Product page: images & selection
 
-- **Status:** approved (2026-10-28), implemented (2026-10-29)
+- **Status:** approved (2026-10-28), implemented (2026-10-29), corrected
+  (2026-12-23, see [Corrections](#corrections-2026-12-23))
 - **Roadmap:** feature 4b ([roadmap](../roadmap.md))
 - **Estimate:** 9 h
 - **Builds on:** feature 4 (catalog pages, variant matrix, JSON-LD), feature
@@ -323,3 +324,33 @@ None.
 - The colour picker's own live-region sentence was removed; the order number's `aria-live` region announces every change once (D4).
 - The selection provider is keyed by product, so client-side navigation between products starts with the default selection.
 - Tile grids use one explicit column below `sm`; otherwise a 465 px tile image widened the single grid column beyond 360 px (D6 of feature 4a).
+
+## Corrections (2026-12-23)
+
+Findings of the manual click-through (roadmap 7a). Where this section and the
+decisions above differ, this section applies.
+
+- **D3, SC-3 (gallery):** the "Vorheriges Bild" / "Nächstes Bild" text buttons
+  are round arrow buttons on the image with the same accessible names, still
+  disabled at the ends. One dot per image ("Bild {n} von {total} anzeigen",
+  `aria-current` on the shown one) replaces the "{n} / {total}" indicator. The
+  scrollbar of the track is hidden, because it covered the caption; swiping and
+  arrow keys on the track work as before. Still no new dependency.
+- **D4, SC-4 (article table):** with more than one article, a click on a table
+  row selects that article; a radio button in the row header is the path for
+  keyboard and screen readers. Marking text by dragging does not select; a
+  double click does, because its first click has no selection yet. The selected
+  row is highlighted and replaces the `:target` highlight, since the hash
+  preselects the same article; a product with one article keeps `:target`.
+  Without JavaScript the hash still scrolls to its row, but the highlight stays
+  on the default article.
+- **D4 (columns):** the order-number column goes, it only repeated the article
+  number plus the colour suffix. "Bezeichnung" shows only when at least one
+  article adds something to the product name (own name, note, description or
+  material). A measure all articles share is left out when the spec list above
+  already shows it.
+- **D4 (selection bar):** with more than one article, a bar below the table
+  repeats the selected order number and "Anfrage stellen", because the selection
+  block is usually out of view there.
+- **D5:** unchanged. The collapsed list is now the only place that spells out
+  every order number of the JSON-LD.

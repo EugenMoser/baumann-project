@@ -1,4 +1,8 @@
-import { attributeColumns, formatAttributeValue } from "./attribute-summary";
+import {
+  attributeColumns,
+  attributeDiffers,
+  formatAttributeValue,
+} from "./attribute-summary";
 import type { ArticleView, ProductPage } from "./types";
 
 export type ColorOption = {
@@ -57,12 +61,7 @@ export type ArticleOption = { articleNumber: string; label: string };
 export function articleOptions(articles: ArticleView[]): ArticleOption[] {
   const differing = attributeColumns(articles)
     .map((c) => c.key)
-    .filter((key) => {
-      const values = articles.map(
-        (a) => a.attributes.find((x) => x.key === key)?.value
-      );
-      return values.some((v) => v === undefined || v !== values[0]);
-    });
+    .filter((key) => attributeDiffers(articles, key));
   return articles.map((a) => {
     const parts = differing
       .flatMap((key) => a.attributes.find((x) => x.key === key) ?? [])

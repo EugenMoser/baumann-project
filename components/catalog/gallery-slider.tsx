@@ -1,9 +1,10 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 const BUTTON =
-  "border border-line bg-surface px-3 py-1 text-sm text-ink motion-safe:transition-colors enabled:hover:bg-line disabled:text-muted disabled:opacity-50";
+  "pointer-events-auto flex size-10 items-center justify-center rounded-full border border-line bg-paper/90 text-ink motion-safe:transition motion-safe:duration-150 enabled:hover:border-ink enabled:hover:bg-paper disabled:opacity-30";
 
 export function GallerySlider({
   total,
@@ -59,7 +60,7 @@ export function GallerySlider({
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="relative flex flex-col gap-2">
       <div
         ref={track}
         role="region"
@@ -68,45 +69,65 @@ export function GallerySlider({
         onScroll={onScroll}
         onPointerDown={() => (pressed.current = null)}
         onKeyDown={() => (pressed.current = null)}
-        className="snap-x snap-mandatory overflow-x-auto"
+        className="snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         <ul className="flex [&>li]:w-full [&>li]:shrink-0 [&>li]:snap-start">
           {children}
         </ul>
       </div>
+      {/* Same ratio as the slide's image box, so the arrows centre on the image
+          and not on image plus caption. */}
+      {mounted && (
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex aspect-[2/1] items-center justify-between px-3">
+          <button
+            type="button"
+            ref={prevButton}
+            aria-label="Vorheriges Bild"
+            className={BUTTON}
+            disabled={index <= 0}
+            onClick={() => {
+              pressed.current = "prev";
+              go(index - 1);
+            }}
+          >
+            <ChevronLeft aria-hidden="true" className="size-5" />
+          </button>
+          <button
+            type="button"
+            ref={nextButton}
+            aria-label="Nächstes Bild"
+            className={BUTTON}
+            disabled={index >= total - 1}
+            onClick={() => {
+              pressed.current = "next";
+              go(index + 1);
+            }}
+          >
+            <ChevronRight aria-hidden="true" className="size-5" />
+          </button>
+        </div>
+      )}
       {/* Row height is reserved in the server HTML so mounting causes no shift. */}
-      <div className="flex h-9 items-center justify-between">
-        {mounted && (
-          <>
+      <div className="flex min-h-6 flex-wrap items-center justify-center">
+        {mounted &&
+          Array.from({ length: total }, (_, i) => (
             <button
+              key={i}
               type="button"
-              ref={prevButton}
-              className={BUTTON}
-              disabled={index <= 0}
+              aria-label={`Bild ${i + 1} von ${total} anzeigen`}
+              aria-current={i === index ? "true" : undefined}
               onClick={() => {
-                pressed.current = "prev";
-                go(index - 1);
+                pressed.current = null;
+                go(i);
               }}
+              className="group flex size-6 items-center justify-center rounded-full"
             >
-              Vorheriges Bild
+              <span
+                aria-hidden="true"
+                className="size-2.5 rounded-full border border-muted group-hover:border-ink group-aria-[current=true]:border-ink group-aria-[current=true]:bg-ink motion-safe:transition-colors motion-safe:duration-150"
+              />
             </button>
-            <span className="font-mono text-xs text-muted">
-              {index + 1} / {total}
-            </span>
-            <button
-              type="button"
-              ref={nextButton}
-              className={BUTTON}
-              disabled={index >= total - 1}
-              onClick={() => {
-                pressed.current = "next";
-                go(index + 1);
-              }}
-            >
-              Nächstes Bild
-            </button>
-          </>
-        )}
+          ))}
       </div>
     </div>
   );

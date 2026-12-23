@@ -105,11 +105,11 @@ test.describe("public catalog", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Testkeil mit Dämpfung"
     );
-    await expect(page.locator("#artikel-99010")).toContainText("99010 - 1");
+    await expect(page.locator("#artikel-99010")).toBeVisible();
     await expect(page.locator("#artikel-99011")).toBeVisible();
-    for (const n of ["99010 - 1", "99011 - 1"]) {
-      await expect(page.getByText(n, { exact: false }).first()).toBeVisible();
-    }
+    await expect(
+      page.getByRole("region", { name: "Bestellung" })
+    ).toContainText("99010 - 1");
     const text = await pageText(page);
     for (const n of ORDER_NUMBERS) expect(text).toContain(n);
   });
@@ -117,7 +117,26 @@ test.describe("public catalog", () => {
   test("colour picker switches the order numbers (SC-5)", async ({ page }) => {
     await page.goto(PRODUCT);
     await page.getByText("weiß", { exact: true }).first().click();
-    await expect(page.locator("#artikel-99010")).toContainText("99010 - 2");
+    for (const name of ["Bestellung", "Ausgewählter Artikel"]) {
+      await expect(page.getByRole("region", { name })).toContainText(
+        "99010 - 2"
+      );
+    }
+  });
+
+  test("a click on a table row selects the article everywhere (4b SC-4)", async ({
+    page,
+  }) => {
+    await page.goto(PRODUCT);
+    await page.locator("#artikel-99011").getByRole("cell").last().click();
+    await expect(page.getByRole("radio", { name: "99011" })).toBeChecked();
+    await expect(page.getByRole("combobox", { name: "Artikel" })).toHaveValue(
+      "99011"
+    );
+    const bar = page.getByRole("region", { name: "Ausgewählter Artikel" });
+    await expect(bar).toContainText("99011 - 1");
+    await bar.getByRole("link", { name: /Anfrage stellen/ }).click();
+    await expect(page).toHaveURL(/\/anfrage\?bestellnummer=99011%20-%201$/);
   });
 
   test("selection block follows article and colour and starts the inquiry (4b SC-4)", async ({
@@ -142,12 +161,24 @@ test.describe("public catalog", () => {
     await expect(page.getByRole("combobox", { name: "Artikel" })).toHaveValue(
       "99011"
     );
+    await expect(page.getByRole("radio", { name: "99011" })).toBeChecked();
+    await expect(page.locator("#artikel-99011")).toHaveCSS(
+      "background-color",
+      "rgb(255, 246, 239)"
+    );
+    await expect(page.locator("#artikel-99010")).not.toHaveCSS(
+      "background-color",
+      "rgb(255, 246, 239)"
+    );
   });
 
   test("product without colours shows no picker (SC-5)", async ({ page }) => {
     await page.goto("/produkte/moebelteile/testabdeckung");
     await expect(page.getByRole("group", { name: "Farbe" })).toHaveCount(0);
     await expect(page.locator("#artikel-99300")).toContainText("99300");
+    await expect(
+      page.getByRole("region", { name: "Ausgewählter Artikel" })
+    ).toHaveCount(0);
     await expect(page.getByText("Kein Bild").first()).toBeVisible();
   });
 
@@ -185,9 +216,11 @@ test.describe("public catalog", () => {
   }) => {
     await page.goto(PRODUCT);
     const next = page.getByRole("button", { name: "Nächstes Bild" });
-    await expect(page.getByText("1 / 2")).toBeVisible();
+    const dot = (n: number) =>
+      page.getByRole("button", { name: `Bild ${n} von 2 anzeigen` });
+    await expect(dot(1)).toHaveAttribute("aria-current", "true");
     await next.click();
-    await expect(page.getByText("2 / 2")).toBeVisible();
+    await expect(dot(2)).toHaveAttribute("aria-current", "true");
     await expect(next).toBeDisabled();
     const region = page.getByRole("region", { name: "Produktbilder" });
     const slide = region.getByRole("listitem").nth(1);
@@ -196,6 +229,8 @@ test.describe("public catalog", () => {
       const s = await slide.boundingBox();
       expect(s && r && s.x >= r.x - 1 && s.x < r.x + r.width).toBe(true);
     }).toPass();
+    await dot(1).click();
+    await expect(dot(1)).toHaveAttribute("aria-current", "true");
   });
 
   test("tiles show the first gallery image or the list image, fitted to its size (4b SC-2)", async ({

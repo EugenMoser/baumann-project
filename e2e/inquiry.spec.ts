@@ -99,7 +99,10 @@ test.describe("inquiry", () => {
     page,
   }) => {
     await page.goto(PRODUCT);
-    await page.getByRole("link", { name: "Anfrage stellen" }).click();
+    await page
+      .getByRole("region", { name: "Bestellung" })
+      .getByRole("link", { name: "Anfrage stellen" })
+      .click();
     await expect(page).toHaveURL(/\/anfrage\?bestellnummer=99010%20-%201$/);
     await expect(page.getByLabel("Bestellnummer", { exact: true })).toHaveValue(
       "99010 - 1"

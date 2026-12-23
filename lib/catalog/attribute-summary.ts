@@ -74,6 +74,28 @@ export function summarizeAttributes(
   return result;
 }
 
+// Whether the articles carry different values; a missing value counts.
+export function attributeDiffers(
+  articles: ArticleView[],
+  key: string
+): boolean {
+  const values = articles.map(
+    (a) => a.attributes.find((x) => x.key === key)?.value
+  );
+  return values.some((v) => v === undefined || v !== values[0]);
+}
+
+// Table columns without the measures all articles share, as long as the spec
+// list above the table already shows them.
+export function distinguishingColumns(
+  articles: ArticleView[]
+): AttributeColumn[] {
+  const summarized = new Set(summarizeAttributes(articles).map((s) => s.key));
+  return attributeColumns(articles).filter(
+    (c) => attributeDiffers(articles, c.key) || !summarized.has(c.key)
+  );
+}
+
 // D4: one table column per attribute key; numeric only if every value is.
 export function attributeColumns(articles: ArticleView[]): AttributeColumn[] {
   return [...groupByKey(articles)].map(([key, attrs]) => ({
